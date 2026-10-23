@@ -1,9 +1,11 @@
 using FinanceTools.Components;
 using FinanceTools.Components.Account;
 using FinanceTools.Data;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.Net;
 
 namespace FinanceTools
 {
@@ -12,6 +14,16 @@ namespace FinanceTools
         public static void Main(string[] args)
         {
             WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+
+            string? knownProxyIp = builder.Configuration["ReverseProxy:KnownProxy"];
+            builder.Services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                if (!string.IsNullOrWhiteSpace(knownProxyIp))
+                {
+                    options.KnownProxies.Add(IPAddress.Parse(knownProxyIp));
+                }
+            });
 
             // Add services to the container.
             builder.Services.AddRazorComponents()
@@ -45,6 +57,7 @@ namespace FinanceTools
             builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 
             WebApplication app = builder.Build();
+            app.UseForwardedHeaders();
 
             using (IServiceScope scope = app.Services.CreateScope())
             {

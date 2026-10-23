@@ -123,6 +123,7 @@ coverage/
 docker-compose.*.yml
 **/docker-compose.override.yml
 .docker/
+docker-data/
 
 # Azure DevOps
 *.code-workspace
