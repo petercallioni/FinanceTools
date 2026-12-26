@@ -64,7 +64,7 @@ namespace FinanceTools.Components.Pages
         {
             if (Input.BrokerDefaultFee && SelectedBroker is not null)
             {
-                Input.BrokerageFee = SelectedBroker.BrokerageFee(Input.Quantity * Input.AveragePurchasePrice);
+                Input.BrokerageFee = SelectedBroker.BrokerageFee(Math.Max(0, Input.TotalCost - Input.BrokerageFee));
             }
         }
 
@@ -100,7 +100,7 @@ namespace FinanceTools.Components.Pages
                 Symbol = Input.Symbol.Trim().ToUpperInvariant(),
                 CompanyName = Input.CompanyName.Trim(),
                 Quantity = Input.Quantity,
-                AveragePurchasePrice = Input.AveragePurchasePrice,
+                TotalCost = Input.TotalCost,
                 BrokerageFee = Input.BrokerageFee,
                 ContractDate = Input.ContractDate
             });
@@ -202,8 +202,8 @@ namespace FinanceTools.Components.Pages
             public decimal Quantity { get; set; }
 
             [Range(typeof(decimal), "0.0001", "999999999")]
-            [Display(Name = "Average purchase price")]
-            public decimal AveragePurchasePrice { get; set; }
+            [Display(Name = "Total cost")]
+            public decimal TotalCost { get; set; }
 
             public bool BrokerDefaultFee { get; set; } = true;
 

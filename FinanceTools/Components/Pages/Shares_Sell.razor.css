@@ -11,11 +11,11 @@
 
 .loss
 {
-    color:darkred;  
+    color: darkred !important;  
 }
 
 .gain {
-    color: darkgreen;
+    color: darkgreen !important; 
 }
 
 .allocation-modal {
@@ -46,7 +46,7 @@
 }
 
 .allocation-selected > td {
-    background-color: darkgreen;
+    background-color: darkgreen !important;
     color: white;
 }
 

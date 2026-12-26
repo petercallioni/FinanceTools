@@ -17,16 +17,11 @@ namespace FinanceTools.Data.UserItems
         public string CompanyName { get; set; } = string.Empty;
         public decimal Quantity { get; set; }
 
-        /// <summary>
-        /// The average purchase price of the asset at the time of the buy event.
-        /// This excludes brokerage fees.
-        /// </summary>
-        public decimal AveragePurchasePrice { get; set; }
+        public decimal TotalCost { get; set; }
         public decimal BrokerageFee { get; set; } = 0;
         public DateTime ContractDate { get; set; }
 
-        // Calculated properties
-        public decimal TotalCost => (AveragePurchasePrice * Quantity) + BrokerageFee;
-        public decimal AverageCostPerUnitIncBrokerage => Quantity != 0 ? TotalCost / Quantity : 0;
+        public decimal AveragePurchasePrice => Quantity != 0 ? TotalCost / Quantity : 0;
+        public decimal AverageCostPerUnitExBrokerage => Quantity != 0 ? (TotalCost - BrokerageFee) / Quantity : 0;
     }
 }

@@ -1,0 +1,25 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "FinanceTools (Development)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build FinanceTools",
+      "program": "${workspaceFolder}/FinanceTools/bin/Debug/net10.0/FinanceTools.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/FinanceTools",
+      "stopAtEntry": false,
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "\\bNow listening on:\\s+(https?://\\S+)"
+      },
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5010"
+      },
+      "console": "integratedTerminal",
+      "internalConsoleOptions": "neverOpen"
+    }
+  ]
+}

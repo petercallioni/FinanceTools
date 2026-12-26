@@ -37,9 +37,9 @@
             <ValidationMessage For="() => Input.Quantity" class="text-danger" />
         </div>
         <div class="trade-event-field">
-            <label for="salePrice" class="form-label">Average sale price</label>
-            <InputNumber id="salePrice" @bind-Value="Input.AverageSalePrice" @bind-Value:after="UpdateBrokerageFee" class="form-control" step="0.01" />
-            <ValidationMessage For="() => Input.AverageSalePrice" class="text-danger" />
+            <label for="totalCapital" class="form-label">Total capital (including brokerage)</label>
+            <InputNumber id="totalCapital" @bind-Value="Input.TotalCapital" @bind-Value:after="UpdateBrokerageFee" class="form-control" step="0.01" />
+            <ValidationMessage For="() => Input.TotalCapital" class="text-danger" />
         </div>
         <div class="trade-event-field">
             <label for="contractDate" class="form-label">Contract Date</label>
@@ -169,7 +169,7 @@ else
                         </td>
                         <td>@choice.ContractDate.ToShortDateString()</td>
                         <td>
-                                @choice.PurchasePrice.ToString("C4") ⇒ <span class="@( choice.PercentageDifference >= 0 ? "gain" : "loss" )">@(Input.AverageCostPerUnitIncBrokerage.ToString("C4")) (@choice.PercentageDifference.ToString("F2")%)</span>
+                            @choice.PurchasePrice.ToString("C4") ⇒ <span class="@( choice.PercentageDifference >= 0 ? "gain" : "loss" )">@(Input.AverageCostPerUnitExBrokerage.ToString("C4")) (@choice.PercentageDifference.ToString("F2")%)</span>
                         </td>
                         <td>@choice.RemainingQuantity.ToString("0.######") available</td>
                         <td>

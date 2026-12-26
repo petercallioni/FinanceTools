@@ -67,7 +67,7 @@ namespace FinanceTools.Components.Pages
         {
             if (Input.BrokerDefaultFee && SelectedBroker is not null)
             {
-                Input.BrokerageFee = SelectedBroker.BrokerageFee(Input.Quantity * Input.AverageSalePrice);
+                Input.BrokerageFee = SelectedBroker.BrokerageFee(Math.Max(0, Input.TotalCapital - Input.BrokerageFee));
             }
         }
 
@@ -112,11 +112,11 @@ namespace FinanceTools.Components.Pages
                 {
                     BuyEventId = buy.Id,
                     ContractDate = buy.ContractDate,
-                    PurchasePrice = buy.AverageCostPerUnitIncBrokerage,
+                    PurchasePrice = buy.AverageCostPerUnitExBrokerage,
                     RemainingQuantity = buy.Quantity - buy.SellAllocations.Sum(a => a.Quantity),
                     PercentageDifference =
-                        (Input.AverageCostPerUnitIncBrokerage - buy.AverageCostPerUnitIncBrokerage)
-                        / buy.AverageCostPerUnitIncBrokerage
+                        (Input.AverageCostPerUnitExBrokerage - buy.AverageCostPerUnitExBrokerage)
+                        / buy.AverageCostPerUnitExBrokerage
                         * 100,
                     Quantity
                     = buy.Quantity - buy.SellAllocations.Sum(a => a.Quantity) > Input.Quantity
@@ -225,8 +225,8 @@ namespace FinanceTools.Components.Pages
             public decimal Quantity { get; set; }
 
             [Range(typeof(decimal), "0.0001", "999999999")]
-            [Display(Name = "Average sale price")]
-            public decimal AverageSalePrice { get; set; }
+            [Display(Name = "Total capital")]
+            public decimal TotalCapital { get; set; }
 
             public bool BrokerDefaultFee { get; set; } = true;
 
@@ -237,8 +237,8 @@ namespace FinanceTools.Components.Pages
             [Display(Name = "Contract date")]
             public DateTime ContractDate { get; set; } = DateTime.Today;
 
-            public decimal TotalCapital => (AverageSalePrice * Quantity) + BrokerageFee;
-            public decimal AverageCostPerUnitIncBrokerage => Quantity != 0 ? TotalCapital / Quantity : 0;
+            public decimal AverageSalePrice => Quantity != 0 ? TotalCapital / Quantity : 0;
+            public decimal AverageCostPerUnitExBrokerage => Quantity != 0 ? (TotalCapital - BrokerageFee) / Quantity : 0;
         }
 
         private sealed class BuyAllocationChoice
@@ -300,8 +300,8 @@ namespace FinanceTools.Components.Pages
                     UserId = user.Id,
                     Broker = selectedBroker,
                     Quantity = choice.Quantity,
-                    AverageSalePrice = Input.AverageSalePrice,
-                    BrokerageFee = Input.BrokerageFee,
+                    TotalCapital = Input.TotalCapital * choice.Quantity / Input.Quantity,
+                    BrokerageFee = Input.BrokerageFee * choice.Quantity / Input.Quantity,
                     ContractDate = Input.ContractDate
                 };
 

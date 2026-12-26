@@ -15,16 +15,11 @@ namespace FinanceTools.Data.UserItems
         public int BrokerId { get; set; }
         public Broker Broker { get; set; } = default!;
 
-        /// <summary>
-        /// The average sale price of the asset at the time of the sell event.
-        /// This excludes brokerage fees.
-        /// </summary>
-        public decimal AverageSalePrice { get; set; }
+        public decimal TotalCapital { get; set; }
         public decimal BrokerageFee { get; set; } = 0;
 
-        // Calculated properties
-        public decimal TotalCapital => (AverageSalePrice * Quantity) + BrokerageFee;
-        public decimal AverageCostPerUnitIncBrokerage => Quantity != 0 ? TotalCapital / Quantity : 0;
+        public decimal AverageSalePrice => Quantity != 0 ? TotalCapital / Quantity : 0;
+        public decimal AverageCostPerUnitExBrokerage => Quantity != 0 ? (TotalCapital - BrokerageFee) / Quantity : 0;
 
 
         //Navigation Shortcuts

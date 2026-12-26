@@ -106,7 +106,7 @@ namespace FinanceTools.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<decimal>("AveragePurchasePrice")
+                    b.Property<decimal>("TotalCost")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("BrokerId")
@@ -148,7 +148,7 @@ namespace FinanceTools.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<decimal>("AverageSalePrice")
+                    b.Property<decimal>("TotalCapital")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("BrokerId")
