@@ -155,3 +155,6 @@ wwwroot/_content/
 
 # End of file
 .localpilot/
+
+# Local agent reference notes (contains local test credentials / DB state)
+PROJECT_CONTEXT.md
