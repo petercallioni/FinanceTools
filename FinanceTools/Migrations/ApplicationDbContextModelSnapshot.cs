@@ -15,7 +15,7 @@ namespace FinanceTools.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.12");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("FinanceTools.Data.ApplicationUser", b =>
                 {
@@ -100,14 +100,63 @@ namespace FinanceTools.Migrations
                     b.ToTable("Brokers");
                 });
 
+            modelBuilder.Entity("FinanceTools.Data.CpiFinancialYear", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("FinancialYearEndYear")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("DecemberQuarterIndex")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("JuneQuarterIndex")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("MarchQuarterIndex")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("SeptemberQuarterIndex")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId", "FinancialYearEndYear");
+
+                    b.ToTable("CpiFinancialYears");
+                });
+
+            modelBuilder.Entity("FinanceTools.Data.SharePrice", b =>
+                {
+                    b.Property<string>("Symbol")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("QuoteTimeUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Symbol");
+
+                    b.ToTable("SharePrices");
+                });
+
             modelBuilder.Entity("FinanceTools.Data.UserItems.EventBuy", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
-
-                    b.Property<decimal>("TotalCost")
-                        .HasColumnType("TEXT");
 
                     b.Property<int>("BrokerId")
                         .HasColumnType("INTEGER");
@@ -129,6 +178,12 @@ namespace FinanceTools.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("TotalCost")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("TransitionValuePerUnit")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("UserId")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -148,9 +203,6 @@ namespace FinanceTools.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<decimal>("TotalCapital")
-                        .HasColumnType("TEXT");
-
                     b.Property<int>("BrokerId")
                         .HasColumnType("INTEGER");
 
@@ -161,6 +213,9 @@ namespace FinanceTools.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("Quantity")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("TotalCapital")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("UserId")
@@ -192,6 +247,32 @@ namespace FinanceTools.Migrations
                     b.HasIndex("EventSellId");
 
                     b.ToTable("EventSellAllocations");
+                });
+
+            modelBuilder.Entity("FinanceTools.Data.UserPortfolioSettings", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("CashHoldingAmount")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("UserPortfolioSettings");
+                });
+
+            modelBuilder.Entity("FinanceTools.Data.UserTaxSettings", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("IncomeTaxBracket")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("UserTaxSettings");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -343,6 +424,17 @@ namespace FinanceTools.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("FinanceTools.Data.CpiFinancialYear", b =>
+                {
+                    b.HasOne("FinanceTools.Data.UserTaxSettings", "TaxSettings")
+                        .WithMany("CpiFinancialYears")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("TaxSettings");
+                });
+
             modelBuilder.Entity("FinanceTools.Data.UserItems.EventBuy", b =>
                 {
                     b.HasOne("FinanceTools.Data.Broker", "Broker")
@@ -400,6 +492,28 @@ namespace FinanceTools.Migrations
                     b.Navigation("EventSell");
                 });
 
+            modelBuilder.Entity("FinanceTools.Data.UserPortfolioSettings", b =>
+                {
+                    b.HasOne("FinanceTools.Data.ApplicationUser", "User")
+                        .WithOne()
+                        .HasForeignKey("FinanceTools.Data.UserPortfolioSettings", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FinanceTools.Data.UserTaxSettings", b =>
+                {
+                    b.HasOne("FinanceTools.Data.ApplicationUser", "User")
+                        .WithOne()
+                        .HasForeignKey("FinanceTools.Data.UserTaxSettings", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -455,7 +569,7 @@ namespace FinanceTools.Migrations
 
                             b1.Property<string>("Name");
 
-                            b1.Property<byte[]>("PublicKey")
+                            b1.Property<string>("PublicKey")
                                 .IsRequired();
 
                             b1.Property<uint>("SignCount");
@@ -522,6 +636,11 @@ namespace FinanceTools.Migrations
             modelBuilder.Entity("FinanceTools.Data.UserItems.EventSell", b =>
                 {
                     b.Navigation("SellAllocations");
+                });
+
+            modelBuilder.Entity("FinanceTools.Data.UserTaxSettings", b =>
+                {
+                    b.Navigation("CpiFinancialYears");
                 });
 #pragma warning restore 612, 618
         }

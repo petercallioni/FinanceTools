@@ -6,3 +6,66 @@
 .gain {
     color: darkgreen;
 }
+
+.estimate-info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-left: 0.25rem;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    color: var(--bs-secondary-color, #6c757d);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: help;
+}
+
+.estimate-info:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.cash-holding-form {
+    max-width: 32rem;
+}
+
+.portfolio-allocation {
+    margin-bottom: 1.5rem;
+}
+
+.portfolio-chart-layout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+}
+
+.portfolio-pie-chart {
+    width: min(100%, 16rem);
+    height: auto;
+}
+
+.portfolio-chart-legend {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.portfolio-chart-legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.portfolio-legend-swatch {
+    display: inline-block;
+    width: 0.85rem;
+    height: 0.85rem;
+    flex: 0 0 0.85rem;
+    border-radius: 0.15rem;
+}

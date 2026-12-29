@@ -1,0 +1,7 @@
+.tax-bracket-select {
+    max-width: 24rem;
+}
+
+.table input[type="number"] {
+    min-width: 8rem;
+}

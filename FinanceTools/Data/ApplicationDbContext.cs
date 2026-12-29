@@ -10,6 +10,10 @@ namespace FinanceTools.Data
         public DbSet<EventSell> SellEvents => Set<EventSell>();
         public DbSet<EventSellAllocation> EventSellAllocations => Set<EventSellAllocation>();
         public DbSet<Broker> Brokers => Set<Broker>();
+        public DbSet<UserTaxSettings> UserTaxSettings => Set<UserTaxSettings>();
+        public DbSet<CpiFinancialYear> CpiFinancialYears => Set<CpiFinancialYear>();
+        public DbSet<UserPortfolioSettings> UserPortfolioSettings => Set<UserPortfolioSettings>();
+        public DbSet<SharePrice> SharePrices => Set<SharePrice>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -21,6 +25,33 @@ namespace FinanceTools.Data
 
             modelBuilder.Entity<EventSellAllocation>()
                 .HasKey(a => new { a.EventBuyId, a.EventSellId });
+
+            modelBuilder.Entity<UserTaxSettings>()
+                .HasKey(settings => settings.UserId);
+
+            modelBuilder.Entity<UserTaxSettings>()
+                .HasOne(settings => settings.User)
+                .WithOne()
+                .HasForeignKey<UserTaxSettings>(settings => settings.UserId);
+
+            modelBuilder.Entity<UserPortfolioSettings>()
+                .HasKey(settings => settings.UserId);
+
+            modelBuilder.Entity<UserPortfolioSettings>()
+                .HasOne(settings => settings.User)
+                .WithOne()
+                .HasForeignKey<UserPortfolioSettings>(settings => settings.UserId);
+
+            modelBuilder.Entity<SharePrice>()
+                .HasKey(sharePrice => sharePrice.Symbol);
+
+            modelBuilder.Entity<CpiFinancialYear>()
+                .HasKey(cpiYear => new { cpiYear.UserId, cpiYear.FinancialYearEndYear });
+
+            modelBuilder.Entity<CpiFinancialYear>()
+                .HasOne(cpiYear => cpiYear.TaxSettings)
+                .WithMany(settings => settings.CpiFinancialYears)
+                .HasForeignKey(cpiYear => cpiYear.UserId);
 
             modelBuilder.Entity<EventBuy>()
                 .HasOne(buyEvent => buyEvent.Broker)

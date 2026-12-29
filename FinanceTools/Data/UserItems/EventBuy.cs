@@ -20,6 +20,7 @@ namespace FinanceTools.Data.UserItems
         public decimal TotalCost { get; set; }
         public decimal BrokerageFee { get; set; } = 0;
         public DateTime ContractDate { get; set; }
+        public decimal? TransitionValuePerUnit { get; set; }
 
         public decimal AveragePurchasePrice => Quantity != 0 ? TotalCost / Quantity : 0;
         public decimal AverageCostPerUnitExBrokerage => Quantity != 0 ? (TotalCost - BrokerageFee) / Quantity : 0;

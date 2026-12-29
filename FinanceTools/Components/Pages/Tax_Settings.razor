@@ -1,0 +1,123 @@
+@page "/tax-settings"
+@rendermode InteractiveServer
+
+@using Microsoft.AspNetCore.Authorization
+@using FinanceTools.Data
+
+@attribute [Authorize]
+
+<PageTitle>Tax Settings</PageTitle>
+
+<h1>Tax Settings</h1>
+<p>Choose the marginal income-tax bracket to use for estimates. The estimate adds the 2% Medicare levy.</p>
+
+<EditForm Model="Input" OnSubmit="SaveAsync">
+    <div class="mb-4">
+        <label for="incomeTaxBracket" class="form-label">Australian resident marginal tax bracket (2026–27)</label>
+        <InputSelect id="incomeTaxBracket" @bind-Value="Input.IncomeTaxBracket" class="form-select tax-bracket-select">
+            @foreach (AustralianIncomeTaxBracket bracket in Enum.GetValues<AustralianIncomeTaxBracket>())
+            {
+                <option value="@bracket">@bracket.Label()</option>
+            }
+        </InputSelect>
+        <div class="form-text">Choose the bracket for your taxable income before adding the estimated capital gain.</div>
+    </div>
+
+    <h2>Quarterly CPI index values</h2>
+    <p>
+        Enter the Australian All Groups CPI index number for each quarter. Values are used as index numbers,
+        not annual percentage changes. Rows are grouped by financial year; leave unavailable future quarters blank.
+        The buy and sell dates select the relevant quarter automatically.
+    </p>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Financial year</th>
+                    <th>September quarter</th>
+                    <th>December quarter</th>
+                    <th>March quarter</th>
+                    <th>June quarter</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (CpiYearInput year in CpiYears)
+                {
+                    <tr>
+                        <th scope="row">@($"FY {year.FinancialYearEndYear - 1}-{year.FinancialYearEndYear % 100:00}")</th>
+                        <td><InputNumber aria-label="@($"FY {year.FinancialYearEndYear} September CPI index")" @bind-Value="year.SeptemberQuarterIndex" class="form-control" step="0.001" min="0.001" /></td>
+                        <td><InputNumber aria-label="@($"FY {year.FinancialYearEndYear} December CPI index")" @bind-Value="year.DecemberQuarterIndex" class="form-control" step="0.001" min="0.001" /></td>
+                        <td><InputNumber aria-label="@($"FY {year.FinancialYearEndYear} March CPI index")" @bind-Value="year.MarchQuarterIndex" class="form-control" step="0.001" min="0.001" /></td>
+                        <td><InputNumber aria-label="@($"FY {year.FinancialYearEndYear} June CPI index")" @bind-Value="year.JuneQuarterIndex" class="form-control" step="0.001" min="0.001" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <button type="button" class="btn btn-outline-secondary mb-4" @onclick="AddCpiYear">Add financial year</button>
+
+    <h2>1 July 2027 transition values</h2>
+    <p>
+        For shares held across the CGT reform start date, enter the market value per share at 1 July 2027.
+        This is a separate base for post-transition gains. Leave blank until you have a supportable value.
+    </p>
+    @if (TransitionLots.Count == 0)
+    {
+        <p>No pre-reform buy lots with shares expected to be held at the transition date.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>Buy date</th>
+                        <th>Quantity expected at transition</th>
+                        <th>1 July 2027 value per share</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (TransitionLotInput lot in TransitionLots)
+                    {
+                        <tr>
+                            <td>@lot.Symbol</td>
+                            <td>@lot.BuyDate.ToShortDateString()</td>
+                            <td>@lot.QuantityAtTransition.ToString("0.######")</td>
+                            <td>
+                                <InputNumber aria-label="@($"{lot.Symbol} transition value per share")" @bind-Value="lot.ValuePerUnit" class="form-control" step="0.0001" min="0" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <p class="text-danger" role="alert">@ErrorMessage</p>
+    }
+    @if (!string.IsNullOrWhiteSpace(SaveMessage))
+    {
+        <p class="text-success" role="status">@SaveMessage</p>
+    }
+    <button type="submit" class="btn btn-primary">Save tax settings</button>
+</EditForm>
+
+<section class="mt-5">
+    <h2>Estimate method</h2>
+    <p>
+        Capital gain/loss is allocated sale proceeds after sale brokerage minus allocated purchase cost including purchase brokerage.
+        Before 1 July 2027, eligible gains held for at least 12 months are discounted by 50%. From 1 July 2027,
+        eligible cost bases are indexed by the sale-quarter CPI divided by the cost-quarter CPI, rounded to three decimal places.
+        Pre-reform holdings use the value entered above to split pre- and post-reform gains. Estimated tax applies your selected
+        marginal rate plus Medicare levy to pre-reform taxable gains, and the higher of that rate or 30% to post-reform taxable gains.
+        The estimate does not offset capital losses between parcels or sales and is not tax advice.
+    </p>
+    <p>
+        See the <a href="https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax/capital-gains-tax-reform" target="_blank" rel="noopener noreferrer">ATO CGT reform guidance</a>,
+        <a href="https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents" target="_blank" rel="noopener noreferrer">resident tax rates</a>,
+        and <a href="https://www.ato.gov.au/tax-rates-and-codes/consumer-price-index" target="_blank" rel="noopener noreferrer">CPI quarter-ending rates</a>.
+    </p>
+</section>

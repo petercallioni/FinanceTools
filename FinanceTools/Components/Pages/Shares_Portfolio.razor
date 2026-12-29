@@ -3,7 +3,284 @@
 @rendermode InteractiveServer
 
 @using Microsoft.AspNetCore.Authorization
+@using FinanceTools.Data
 
 @attribute [Authorize]
 
 <PageTitle>Portfolio</PageTitle>
+
+<h1>Portfolio</h1>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-5">
+        <h2>Current holdings</h2>
+        <EditForm Model="cashInput" OnValidSubmit="SaveCashHoldingAsync" class="cash-holding-form">
+            <div class="input-group mb-3">
+                <label for="cashHoldingAmount" class="input-group-text">Cash holding $</label>
+                <InputNumber id="cashHoldingAmount" @bind-Value="cashInput.Amount" class="form-control" min="0" step="0.01" />
+                <button type="submit" class="btn btn-outline-primary">Save</button>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(cashSaveMessage))
+            {
+                <p class="small text-success" role="status">@cashSaveMessage</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(cashErrorMessage))
+            {
+                <p class="small text-danger" role="alert">@cashErrorMessage</p>
+            }
+        </EditForm>
+        @if (PortfolioSlices.Count > 0)
+        {
+            <section class="portfolio-allocation" aria-labelledby="portfolioAllocationTitle">
+                <h3 id="portfolioAllocationTitle">Portfolio allocation</h3>
+                <p class="small text-muted">Based on current AUD share prices multiplied by quantity, plus cash.</p>
+                <div class="portfolio-chart-layout">
+                    <svg class="portfolio-pie-chart" viewBox="0 0 200 200" role="img" aria-label="@PortfolioChartLabel">
+                        @foreach (PortfolioSlice slice in PortfolioSlices)
+                        {
+                            <path d="@slice.Path" fill="@slice.Color">
+                                <title>@($"{slice.Label}: {slice.Amount.ToString("C2")} ({slice.Percentage:P1})")</title>
+                            </path>
+                        }
+                    </svg>
+                    <ul class="portfolio-chart-legend">
+                        @foreach (PortfolioSlice slice in PortfolioSlices)
+                        {
+                            <li>
+                                <span class="portfolio-legend-swatch" style="background-color: @slice.Color" aria-hidden="true"></span>
+                                <span>@slice.Label: @slice.Amount.ToString("C2") (@slice.Percentage.ToString("P1"))</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </section>
+        }
+        else
+        {
+            @if (holdings.Count > 0 && !HasCompleteMarketPrices)
+            {
+                <p class="text-muted small">Live allocation requires a registered price provider and current AUD prices for every held ticker.</p>
+            }
+            else
+            {
+                <p class="text-muted small">Enter a cash amount or add current holdings to display the allocation chart.</p>
+            }
+        }
+        @if (holdings.Count == 0)
+        {
+            <p>No current holdings.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Symbol</th>
+                            <th>Company</th>
+                            <th>Quantity</th>
+                            <th>Average cost per unit (excluding brokerage)</th>
+                            <th>Total cost (excluding brokerage)</th>
+                            <th>
+                                Current price
+                                <span class="estimate-info"
+                                      title="Price fetched by the background updater. Each price's information icon shows the feed quote time and fetch time in UTC."
+                                      aria-label="Price update time information"
+                                      tabindex="0">i</span>
+                            </th>
+                            <th>Market value</th>
+                            <th>Realized P/L</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var holding in holdings)
+                        {
+                            <tr>
+                                <td>@holding.Symbol</td>
+                                <td>@holding.CompanyName</td>
+                                <td>@holding.QuantityHeld.ToString("0.######")</td>
+                                <td>@holding.AverageCostPerUnitExBrokerage.ToString("C4")</td>
+                                <td>@holding.CostBasisExBrokerage.ToString("C4")</td>
+                                <td>
+                                    @if (sharePrices.TryGetValue(holding.Symbol, out SharePrice? sharePrice))
+                                    {
+                                        <span>@sharePrice.Price.ToString("N4") @sharePrice.Currency</span>
+                                        <span class="estimate-info"
+                                              title="@GetPriceUpdateTooltip(sharePrice)"
+                                              aria-label="@($"Last price update for {holding.Symbol}")"
+                                              tabindex="0">i</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Unavailable</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (GetMarketValue(holding) is decimal marketValue)
+                                    {
+                                        @marketValue.ToString("C2")
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Unavailable</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (holding.RealizedProfitLoss == 0)
+                                    {
+                                        <span class="text-secondary">—</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="@(holding.RealizedProfitLoss > 0 ? "gain" : "loss")">@holding.RealizedProfitLoss.ToString("C4")</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="4" class="text-end fw-semibold">Totals</td>
+                            <td class="fw-semibold">@TotalCostBasisExBrokerage.ToString("C4")</td>
+                            <td></td>
+                            <td class="fw-semibold">
+                                @if (TotalMarketValue is decimal totalMarketValue)
+                                {
+                                    @totalMarketValue.ToString("C2")
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Incomplete</span>
+                                }
+                            </td>
+                            <td>
+                                @if (TotalRealizedProfitLoss == 0)
+                                {
+                                    <span class="text-secondary">—</span>
+                                }
+                                else
+                                {
+                                    <span class="@(TotalRealizedProfitLoss > 0 ? "gain" : "loss")">@TotalRealizedProfitLoss.ToString("C4")</span>
+                                }
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+    </div>
+    <div class="col-12 col-lg-7">
+        <h2>Sell events</h2>
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <label for="financialYearFilter" class="form-label">Financial year</label>
+                <InputSelect id="financialYearFilter" TValue="int?" @bind-Value="selectedFinancialYearEndYear" @bind-Value:after="ResetPagination" class="form-select">
+                    <option value="">All financial years</option>
+                    @foreach (var financialYear in FinancialYearEndYears)
+                    {
+                        <option value="@financialYear">@($"FY {financialYear - 1}-{financialYear % 100:00}")</option>
+                    }
+                </InputSelect>
+            </div>
+        </div>
+        @if (FilteredEventCount == 0)
+        {
+            <p>No sell events for @FinancialYearLabel.</p>
+        }
+        else
+        {
+            <p class="text-muted small">
+                Estimates use the @SelectedTaxBracket.Label() marginal bracket plus the 2% Medicare levy.
+                They do not offset capital losses; see the info icon for calculation details or <a href="/tax-settings">update tax settings</a>.
+            </p>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Symbol</th>
+                            <th>Company</th>
+                            <th>Broker</th>
+                            <th>Quantity</th>
+                            <th>Average sale price</th>
+                            <th>
+                                Estimated capital gain/loss
+                                <span class="estimate-info"
+                                      title="@EstimateFormula"
+                                      aria-label="Capital gain and tax estimate formula"
+                                      tabindex="0">i</span>
+                            </th>
+                            <th>Estimated tax</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var sellEvent in CurrentPageEvents)
+                        {
+                            var estimate = GetSaleEstimate(sellEvent);
+                            <tr>
+                                <td>@sellEvent.ContractDate.ToShortDateString()</td>
+                                <td>@sellEvent.Symbol</td>
+                                <td>@sellEvent.CompanyName</td>
+                                <td>@sellEvent.Broker.Name</td>
+                                <td>@sellEvent.Quantity.ToString("0.######")</td>
+                                <td>@sellEvent.AverageSalePrice.ToString("C4")</td>
+                                <td>
+                                    @if (estimate.CapitalGainLoss == 0)
+                                    {
+                                        <span class="text-secondary">—</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="@(estimate.CapitalGainLoss > 0 ? "gain" : "loss")">@estimate.CapitalGainLoss.ToString("C4")</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (estimate.EstimatedTax is decimal estimatedTax)
+                                    {
+                                        @(estimatedTax == 0 ? "—" : estimatedTax.ToString("C4"))
+                                    }
+                                    else
+                                    {
+                                        <a href="/tax-settings" title="@estimate.MissingInput">Set @estimate.MissingInput</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="6" class="text-end fw-semibold">Totals for @FinancialYearLabel</td>
+                            <td>
+                                @if (FilteredCapitalGainLoss == 0)
+                                {
+                                    <span class="text-secondary fw-semibold">—</span>
+                                }
+                                else
+                                {
+                                    <span class="@(FilteredCapitalGainLoss > 0 ? "gain" : "loss") fw-semibold">@FilteredCapitalGainLoss.ToString("C4")</span>
+                                }
+                            </td>
+                            <td class="fw-semibold">
+                                @if (FilteredEstimatedTax is decimal filteredEstimatedTax)
+                                {
+                                    @(filteredEstimatedTax == 0 ? "—" : filteredEstimatedTax.ToString("C4"))
+                                }
+                                else
+                                {
+                                    <a href="/tax-settings">Complete tax inputs</a>
+                                }
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <div class="d-flex justify-content-between align-items-center">
+                <span>Showing @(currentPage * PageSize + 1)–@Math.Min((currentPage + 1) * PageSize, FilteredEventCount) of @FilteredEventCount</span>
+                <div class="btn-group" role="group" aria-label="Sell event pages">
+                    <button type="button" class="btn btn-outline-secondary" @onclick="PreviousPage" disabled="@(currentPage == 0)">Previous</button>
+                    <button type="button" class="btn btn-outline-secondary" @onclick="NextPage" disabled="@((currentPage + 1) * PageSize >= FilteredEventCount)">Next</button>
+                </div>
+            </div>
+        }
+    </div>
+</div>

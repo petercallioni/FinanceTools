@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Net;
+using FinanceTools.Services.MarketData;
 
 namespace FinanceTools
 {
@@ -44,6 +45,13 @@ namespace FinanceTools
             builder.Services.AddDbContext<ApplicationDbContext>(options =>
                 options.UseSqlite(connectionString));
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
+            builder.Services.AddHostedService<SharePriceUpdateService>();
+
+            // Share-price quotes are scraped from the ASX market-data API (see
+            // AsxSharePriceProvider). Exactly one ISharePriceProvider must be
+            // registered or SharePriceUpdateService skips its update cycles.
+            builder.Services.AddHttpClient(AsxSharePriceProvider.ClientName, AsxSharePriceProvider.ConfigureClient);
+            builder.Services.AddSingleton<ISharePriceProvider, AsxSharePriceProvider>();
 
             builder.Services.AddIdentityCore<ApplicationUser>(options =>
                 {
