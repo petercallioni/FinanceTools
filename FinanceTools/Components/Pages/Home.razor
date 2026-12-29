@@ -1,7 +1,145 @@
 ﻿@page "/"
 
+@using System.Globalization
+
 <PageTitle>Home</PageTitle>
 
-<h1>Hello, world!</h1>
+@if (user is null)
+{
+    <h1>FinanceTools</h1>
+    <p>Track your ASX share portfolio, tax settings and work-from-home ledger.</p>
+    <p>
+        <a class="btn btn-outline-secondary me-2" href="Account/Login">Login</a>
+        <a class="btn btn-primary" href="Account/Register">Register</a>
+    </p>
+}
+else
+{
+    <h1>Dashboard</h1>
 
-Welcome to your new app.
+    <section class="mb-4">
+        <h2 class="h4">Portfolio snapshot</h2>
+        <table class="table table-sm align-middle">
+            <tbody>
+                <tr>
+                    <th scope="row">Cash holding</th>
+                    <td>@cashHoldingAmount.ToString("C2", CultureInfo.CurrentCulture)</td>
+                </tr>
+                <tr>
+                    <th scope="row">Holdings market value</th>
+                    <td>
+                        @if (holdingsMarketValue.HasValue)
+                        {
+                            @holdingsMarketValue.Value.ToString("C2", CultureInfo.CurrentCulture)
+                        }
+                        else
+                        {
+                            <text>Prices incomplete — open Shares – Portfolio for details.</text>
+                        }
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Total portfolio value</th>
+                    <td>@((cashHoldingAmount + (holdingsMarketValue ?? 0m)).ToString("C2", CultureInfo.CurrentCulture))</td>
+                </tr>
+                <tr>
+                    <th scope="row">Realized P&amp;L</th>
+                    <td class="@RealizedProfitLossCssClass">
+                        @realizedProfitLoss.ToString("C2", CultureInfo.CurrentCulture)
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="mb-4">
+        <h2 class="h4">Market prices</h2>
+        @if (sharePrices.Count == 0)
+        {
+            <p>No prices recorded yet.</p>
+        }
+        else
+        {
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>Price</th>
+                        <th>Currency</th>
+                        <th>Updated</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var price in sharePrices)
+                    {
+                        <tr>
+                            <td>@price.Symbol</td>
+                            <td>@price.Price.ToString("C2", CultureInfo.CurrentCulture)</td>
+                            <td>@price.Currency</td>
+                            <td class="text-secondary"><small>@PriceUpdatedText(price)</small></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+
+    <section class="mb-4">
+        <h2 class="h4">Recent activity</h2>
+        @if (recentActivity.Count == 0)
+        {
+            <p>No buy or sell events recorded yet.</p>
+        }
+        else
+        {
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Event</th>
+                        <th>Symbol</th>
+                        <th>Shares</th>
+                        <th>Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var activity in recentActivity)
+                    {
+                        <tr>
+                            <td>@activity.Date.ToString("d MMM yyyy", CultureInfo.CurrentCulture)</td>
+                            <td>@activity.Kind</td>
+                            <td>@activity.Symbol</td>
+                            <td>@activity.Quantity.ToString("0.####")</td>
+                            <td>@activity.Amount.ToString("C2", CultureInfo.CurrentCulture)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+
+    <section class="pb-5">
+        <h2 class="h4">Work from home</h2>
+        @if (wfhSummary is not null)
+        {
+            @if (wfhSummary.TotalDays == 0)
+            {
+                <p class="mb-0">No work-from-home days recorded yet for @wfhSummary.Label.</p>
+            }
+            else
+            {
+                <p class="fs-6 mb-1">
+                    @wfhSummary.TotalHours.ToString("0.##") hours worked from home across
+                    @wfhSummary.TotalDays day@(wfhSummary.TotalDays == 1 ? "" : "s") (@wfhSummary.Label).
+                </p>
+                @if (wfhSummary.RecurringDayCount > 0)
+                {
+                    <p class="text-secondary mb-0">
+                        @wfhSummary.RecordedDayCount recorded (@wfhSummary.RecordedHours.ToString("0.##") hrs)
+                        + @wfhSummary.RecurringDayCount recurring (@wfhSummary.RecurringHours.ToString("0.##") hrs).
+                    </p>
+                }
+            }
+        }
+    </section>
+}
