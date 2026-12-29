@@ -1,0 +1,96 @@
+.wfh-calendar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: 1.25rem;
+}
+
+.wfh-month-title {
+    margin-bottom: 0.5rem;
+}
+
+.wfh-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.3rem;
+}
+
+.wfh-weekday {
+    font-size: 0.75rem;
+    text-align: center;
+    color: var(--bs-secondary-color);
+    padding-bottom: 0.2rem;
+}
+
+.wfh-blank {
+    min-height: 2.6rem;
+}
+
+.wfh-day {
+    min-height: 2.6rem;
+    padding: 0.15rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.375rem;
+    background-color: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    font-size: 0.8rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.wfh-day:hover,
+.wfh-day:focus-visible {
+    border-color: var(--bs-primary);
+}
+
+.wfh-day-recorded {
+    background-color: var(--bs-success-bg-subtle);
+    border-color: var(--bs-success-border-subtle);
+}
+
+.wfh-day-recurring {
+    background-color: var(--bs-info-bg-subtle);
+    border-color: var(--bs-info-border-subtle);
+}
+
+.wfh-day-today {
+    box-shadow: inset 0 0 0 2px var(--bs-primary);
+}
+
+.wfh-day-number {
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.wfh-day-hours {
+    font-size: 0.7rem;
+    line-height: 1.1;
+    color: var(--bs-secondary-color);
+}
+
+.wfh-day-legend {
+    display: inline-block;
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.2rem;
+    vertical-align: -0.05rem;
+    margin-right: 0.35rem;
+}
+
+.wfh-editor {
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.375rem;
+    background-color: var(--bs-body-bg);
+    padding: 0.75rem 1rem;
+}
+
+.wfh-hours-input {
+    max-width: 6rem;
+}
+
+.wfh-weekday-select {
+    max-width: 10rem;
+}

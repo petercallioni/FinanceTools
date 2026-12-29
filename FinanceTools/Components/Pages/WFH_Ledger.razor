@@ -1,0 +1,166 @@
+@page "/wfh-ledger"
+@rendermode InteractiveServer
+
+@using Microsoft.AspNetCore.Authorization
+
+@attribute [Authorize]
+
+<PageTitle>WFH Ledger</PageTitle>
+
+<h1>WFH Ledger</h1>
+<p>Record days worked from home and tally the hours per financial year. Click a blank day to record it
+as work from home (7.5 hours by default), or click a recorded day to change its hours. Recurring days
+are flagged automatically and counted in the total.</p>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <label for="financialYearFilter" class="form-label">Financial year</label>
+        <InputSelect id="financialYearFilter" TValue="int?" @bind-Value="selectedFinancialYearEndYear" @bind-Value:after="RefreshCalendar" class="form-select">
+            @foreach (var financialYear in FinancialYearEndYears)
+            {
+                <option value="@financialYear">@FinancialYearLabel(financialYear)</option>
+            }
+        </InputSelect>
+        <div class="form-text">Australian financial years run from 1 July to 30 June.</div>
+    </div>
+</div>
+
+@if (saveMessage is not null)
+{
+    <p class="text-success" role="status">@saveMessage</p>
+}
+@if (errorMessage is not null)
+{
+    <p class="text-danger" role="alert">@errorMessage</p>
+}
+
+@if (financialYearSummary is not null)
+{
+    <section class="wfh-summary mb-4">
+        <h2 class="h4">@financialYearSummary.Label summary</h2>
+        <p class="fs-4 mb-1">Total hours worked from home: @financialYearSummary.TotalHours.ToString("0.##")</p>
+        <p class="mb-0">
+            @financialYearSummary.TotalDays day@(financialYearSummary.TotalDays == 1 ? "" : "s") —
+            @financialYearSummary.RecordedDayCount recorded (@financialYearSummary.RecordedHours.ToString("0.##") hrs)
+            @if (financialYearSummary.RecurringDayCount > 0)
+            {
+                <text>+ @financialYearSummary.RecurringDayCount recurring (@financialYearSummary.RecurringHours.ToString("0.##") hrs)</text>
+            }
+        </p>
+    </section>
+}
+
+<p class="mb-3">
+    <span class="wfh-day-legend wfh-day-recorded" aria-hidden="true"></span> Recorded
+    <span class="wfh-day-legend wfh-day-recurring ms-3" aria-hidden="true"></span> Recurring (auto-flagged)
+    <span class="ms-3 text-secondary">Click a blank day to record 7.5 hours; click a coloured day to change its hours; right-click a flagged day to unflag it.</span>
+</p>
+
+<div class="wfh-calendar">
+    @foreach (var month in calendarMonths)
+    {
+        <section class="wfh-month">
+            <h2 class="h5 wfh-month-title">@month.Title</h2>
+            <div class="wfh-grid">
+                <div class="wfh-weekday">Mon</div>
+                <div class="wfh-weekday">Tue</div>
+                <div class="wfh-weekday">Wed</div>
+                <div class="wfh-weekday">Thu</div>
+                <div class="wfh-weekday">Fri</div>
+                <div class="wfh-weekday">Sat</div>
+                <div class="wfh-weekday">Sun</div>
+                @for (int blank = 0; blank < month.LeadingBlankDays; blank++)
+                {
+                    <div class="wfh-blank" aria-hidden="true"></div>
+                }
+                @foreach (var day in month.Days)
+                {
+                    <button type="button"
+                            class="@DayButtonClasses(day)"
+                            @onclick="() => OnDayClicked(day)"
+                            @oncontextmenu="() => OnDayRightClicked(day)"
+                            @oncontextmenu:preventDefault
+                            aria-label="@DayAriaLabel(day)">
+                        <span class="wfh-day-number">@day.DayNumber</span>
+                        @if (day.State != CalendarDayState.Empty)
+                        {
+                            <span class="wfh-day-hours">@day.Hours.ToString("0.#")h</span>
+                        }
+                    </button>
+                }
+            </div>
+        </section>
+    }
+</div>
+
+@if (editingDate is DateTime editingDay)
+{
+    <EditForm Model="DayHoursInput" OnValidSubmit="SaveEditedDay" class="wfh-editor mb-4">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="text-danger" role="alert" />
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <span class="fw-semibold">Editing @editingDay.ToString("dddd d MMMM yyyy")</span>
+            <div class="d-flex align-items-center gap-2">
+                <label for="editDayHours" class="form-label mb-0">Hours</label>
+                <InputNumber id="editDayHours" @bind-Value="DayHoursInput.Hours" class="form-control wfh-hours-input" step="any" min="0.01" max="24" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Save hours</button>
+            <button type="button" class="btn btn-outline-danger btn-sm" @onclick="RemoveEditedDay">Remove record</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="CancelEdit">Cancel</button>
+        </div>
+    </EditForm>
+}
+
+<section class="mt-5 pb-5">
+    <h2>Recurring WFH days</h2>
+    <p>Days that are always work from home are flagged automatically on the calendar and counted in the
+    total. Choosing a weekday that already has a pattern updates its hours.</p>
+    @if (patterns.Count == 0)
+    {
+        <p>No recurring days set up yet.</p>
+    }
+    else
+    {
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th>Weekday</th>
+                    <th>Hours</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var pattern in patterns)
+                {
+                    <tr>
+                        <td>@pattern.DayOfWeek</td>
+                        <td>@pattern.Hours.ToString("0.#")</td>
+                        <td>
+                            <button type="button" class="btn btn-outline-danger btn-sm" @onclick="() => RemovePattern(pattern)">Remove</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    <EditForm Model="PatternInput" OnValidSubmit="AddOrUpdatePattern" class="mt-3">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="text-danger" role="alert" />
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <div class="d-flex align-items-center gap-2">
+                <label for="patternWeekday" class="form-label mb-0">Weekday</label>
+                <InputSelect id="patternWeekday" @bind-Value="PatternInput.DayOfWeek" class="form-select wfh-weekday-select">
+                    @foreach (DayOfWeek weekday in WeekdaysMondayFirst)
+                    {
+                        <option value="@weekday">@weekday</option>
+                    }
+                </InputSelect>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <label for="patternHours" class="form-label mb-0">Hours</label>
+                <InputNumber id="patternHours" @bind-Value="PatternInput.Hours" class="form-control wfh-hours-input" step="any" min="0.01" max="24" />
+            </div>
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Add or update recurring day</button>
+        </div>
+    </EditForm>
+</section>

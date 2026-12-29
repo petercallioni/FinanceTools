@@ -249,6 +249,75 @@ namespace FinanceTools.Migrations
                     b.ToTable("EventSellAllocations");
                 });
 
+            modelBuilder.Entity("FinanceTools.Data.UserItems.WorkFromHomeDay", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Hours")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Date")
+                        .IsUnique();
+
+                    b.ToTable("WorkFromHomeDays");
+                });
+
+            modelBuilder.Entity("FinanceTools.Data.UserItems.WorkFromHomeExclusion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Date")
+                        .IsUnique();
+
+                    b.ToTable("WorkFromHomeExclusions");
+                });
+
+            modelBuilder.Entity("FinanceTools.Data.UserItems.WorkFromHomePattern", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Hours")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "DayOfWeek")
+                        .IsUnique();
+
+                    b.ToTable("WorkFromHomePatterns");
+                });
+
             modelBuilder.Entity("FinanceTools.Data.UserPortfolioSettings", b =>
                 {
                     b.Property<string>("UserId")
@@ -490,6 +559,39 @@ namespace FinanceTools.Migrations
                     b.Navigation("EventBuy");
 
                     b.Navigation("EventSell");
+                });
+
+            modelBuilder.Entity("FinanceTools.Data.UserItems.WorkFromHomeDay", b =>
+                {
+                    b.HasOne("FinanceTools.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FinanceTools.Data.UserItems.WorkFromHomeExclusion", b =>
+                {
+                    b.HasOne("FinanceTools.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FinanceTools.Data.UserItems.WorkFromHomePattern", b =>
+                {
+                    b.HasOne("FinanceTools.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("FinanceTools.Data.UserPortfolioSettings", b =>
