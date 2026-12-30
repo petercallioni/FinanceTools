@@ -1,0 +1,37 @@
+.price-chart-layout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+}
+
+.price-movement-chart {
+    flex: 2 1 20rem;
+    width: min(100%, 32rem);
+    height: auto;
+    display: block;
+}
+
+.price-chart-legend {
+    flex: 0 0 auto;
+    display: grid;
+    gap: 0.35rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.price-chart-legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+}
+
+.price-legend-swatch {
+    display: inline-block;
+    width: 0.85rem;
+    height: 0.85rem;
+    flex: 0 0 0.85rem;
+    border-radius: 0.15rem;
+}

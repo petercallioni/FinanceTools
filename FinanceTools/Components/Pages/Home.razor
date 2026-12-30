@@ -85,6 +85,34 @@ else
     </section>
 
     <section class="mb-4">
+        <h2 class="h4">Price movement vs XJO</h2>
+        @if (!priceChartHasData)
+        {
+            <p>No price history recorded yet. Prices refresh every 12 hours; the chart appears once price updates have been recorded.</p>
+        }
+        else
+        {
+            <div class="price-chart-layout">
+                @priceChartMarkup
+                <ul class="price-chart-legend">
+                    @foreach (PriceChartLegendItem item in priceChartLegend)
+                    {
+                        <li>
+                            <span class="price-legend-swatch" style="background-color: @item.Color" aria-hidden="true"></span>
+                            <span>@item.LegendText</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+            <p class="small text-muted mt-2">
+                Each line is indexed to 100 at its first recorded price, so the lines show percentage
+                movement rather than absolute price. XJO (the S&amp;P/ASX 200 index) is the dashed
+                benchmark. Prices refresh every 12 hours and the chart fills in as history accumulates.
+            </p>
+        }
+    </section>
+
+    <section class="mb-4">
         <h2 class="h4">Recent activity</h2>
         @if (recentActivity.Count == 0)
         {

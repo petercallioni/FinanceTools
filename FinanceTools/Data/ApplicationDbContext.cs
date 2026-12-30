@@ -14,6 +14,9 @@ namespace FinanceTools.Data
         public DbSet<CpiFinancialYear> CpiFinancialYears => Set<CpiFinancialYear>();
         public DbSet<UserPortfolioSettings> UserPortfolioSettings => Set<UserPortfolioSettings>();
         public DbSet<SharePrice> SharePrices => Set<SharePrice>();
+
+        public DbSet<SharePriceHistory> SharePriceHistory => Set<SharePriceHistory>();
+
         public DbSet<WorkFromHomeDay> WorkFromHomeDays => Set<WorkFromHomeDay>();
         public DbSet<WorkFromHomePattern> WorkFromHomePatterns => Set<WorkFromHomePattern>();
         public DbSet<WorkFromHomeExclusion> WorkFromHomeExclusions => Set<WorkFromHomeExclusion>();
@@ -47,6 +50,9 @@ namespace FinanceTools.Data
 
             modelBuilder.Entity<SharePrice>()
                 .HasKey(sharePrice => sharePrice.Symbol);
+
+            modelBuilder.Entity<SharePriceHistory>()
+                .HasIndex(history => new { history.Symbol, history.RecordedAtUtc });
 
             modelBuilder.Entity<WorkFromHomeDay>()
                 .HasIndex(day => new { day.UserId, day.Date })

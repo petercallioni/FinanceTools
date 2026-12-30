@@ -123,6 +123,20 @@ namespace FinanceTools.Services.MarketData
                     savedPrice.Provider = provider.Name;
                     savedPrice.UpdatedAtUtc = DateTimeOffset.UtcNow;
                     savedPrice.QuoteTimeUtc = quote.QuoteTimeUtc?.ToUniversalTime();
+
+                    // Append the quote to the price-history table (plotted by the Home
+                    // price-movement chart). SharePrices keeps only the latest quote per
+                    // symbol; this table keeps the series. Both save atomically.
+                    dbContext.SharePriceHistory.Add(new SharePriceHistory
+                    {
+                        Symbol = symbol,
+                        Price = quote.Price,
+                        Currency = quote.Currency.Trim().ToUpperInvariant(),
+                        Provider = provider.Name,
+                        QuoteTimeUtc = quote.QuoteTimeUtc?.ToUniversalTime(),
+                        RecordedAtUtc = savedPrice.UpdatedAtUtc,
+                    });
+
                     await dbContext.SaveChangesAsync(cancellationToken);
 
                     logger.LogInformation(

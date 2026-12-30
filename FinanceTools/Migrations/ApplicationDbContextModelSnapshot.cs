@@ -152,6 +152,40 @@ namespace FinanceTools.Migrations
                     b.ToTable("SharePrices");
                 });
 
+            modelBuilder.Entity("FinanceTools.Data.SharePriceHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("QuoteTimeUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("RecordedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Symbol")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Symbol", "RecordedAtUtc");
+
+                    b.ToTable("SharePriceHistory");
+                });
+
             modelBuilder.Entity("FinanceTools.Data.UserItems.EventBuy", b =>
                 {
                     b.Property<int>("Id")
