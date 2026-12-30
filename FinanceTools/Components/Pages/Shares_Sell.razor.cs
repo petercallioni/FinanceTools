@@ -1,5 +1,6 @@
 using FinanceTools.Data;
 using FinanceTools.Data.UserItems;
+using FinanceTools.Services.Calculations;
 using FinanceTools.Static;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -40,7 +41,7 @@ namespace FinanceTools.Components.Pages
         private Broker? allocationBroker;
         private string? allocationValidationMessage;
         private IEnumerable<int> FinancialYearEndYears => events
-            .Select(buyEvent => GetFinancialYearEndYear(buyEvent.ContractDate))
+            .Select(buyEvent => FinancialYear.EndYear(buyEvent.ContractDate))
             .Distinct()
             .OrderByDescending(year => year);
 
@@ -50,7 +51,7 @@ namespace FinanceTools.Components.Pages
                         tickerFilter.Trim(),
                         StringComparison.OrdinalIgnoreCase))
             .Where(sellEvent => selectedFinancialYearEndYear is null
-                || GetFinancialYearEndYear(sellEvent.ContractDate) == selectedFinancialYearEndYear);
+                || FinancialYear.EndYear(sellEvent.ContractDate) == selectedFinancialYearEndYear);
 
         private int FilteredEventCount => FilteredEvents.Count();
 
@@ -192,11 +193,6 @@ namespace FinanceTools.Components.Pages
             {
                 currentPage++;
             }
-        }
-
-        private static int GetFinancialYearEndYear(DateTime date)
-        {
-            return date.Month >= 7 ? date.Year + 1 : date.Year;
         }
 
         private async Task<ApplicationUser> GetCurrentUserAsync()

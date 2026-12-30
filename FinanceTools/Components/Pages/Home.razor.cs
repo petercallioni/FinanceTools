@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using FinanceTools.Data;
 using FinanceTools.Data.UserItems;
+using FinanceTools.Services.Calculations;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -91,62 +92,23 @@ namespace FinanceTools.Components.Pages
 
             await LoadRecentActivityAsync(user, buyEvents);
 
-            int financialYearEndYear = GetFinancialYearEndYear(DateTime.Today);
+            int financialYearEndYear = FinancialYear.EndYear(DateTime.Today);
             wfhSummary = await LoadWfhSummaryAsync(user, financialYearEndYear);
 
             await LoadPriceChartAsync();
         }
 
         /// <summary>
-        /// Mirrors Shares_Portfolio.RebuildHoldings so the dashboard and the portfolio page
+        /// Mirrors Shares_Portfolio via PortfolioCalculator so the dashboard and the portfolio page
         /// always report the same market value and realized P&amp;L.
         /// </summary>
         private void BuildPortfolioSnapshot(List<EventBuy> buyEvents, Dictionary<string, SharePrice> pricesBySymbol)
         {
-            int openHoldingsCount = 0;
-            decimal marketValue = 0m;
-            bool hasMarketValue = true;
-            realizedProfitLoss = 0m;
-
-            foreach (IGrouping<string, EventBuy> symbolGroup in buyEvents
-                .GroupBy(buyEvent => buyEvent.Symbol, StringComparer.OrdinalIgnoreCase))
-            {
-                List<EventBuy> buyEventGroup = symbolGroup.ToList();
-
-                decimal quantityHeld = buyEventGroup.Sum(buyEvent => buyEvent.Quantity)
-                    - buyEventGroup.SelectMany(buyEvent => buyEvent.SellAllocations)
-                        .Sum(allocation => allocation.Quantity);
-
-                if (quantityHeld <= 0m)
-                {
-                    continue;
-                }
-
-                openHoldingsCount++;
-
-                if (!pricesBySymbol.TryGetValue(symbolGroup.Key, out SharePrice? price)
-                    || price.Currency != "AUD"
-                    || price.Price <= 0m)
-                {
-                    hasMarketValue = false;
-                }
-                else
-                {
-                    marketValue += quantityHeld * price.Price;
-                }
-
-                foreach (EventBuy buyEvent in buyEventGroup)
-                {
-                    foreach (EventSellAllocation allocation in buyEvent.SellAllocations)
-                    {
-                        EventSell sellEvent = allocation.EventSell;
-                        realizedProfitLoss += allocation.Quantity
-                            * (sellEvent.AverageCostPerUnitExBrokerage - buyEvent.AverageCostPerUnitExBrokerage);
-                    }
-                }
-            }
-
-            holdingsMarketValue = openHoldingsCount > 0 && hasMarketValue ? marketValue : null;
+            List<HoldingSummary> holdings = PortfolioCalculator.BuildHoldings(buyEvents);
+            bool hasMarketValue = PortfolioCalculator.HasCompleteMarketPrices(holdings, pricesBySymbol);
+            decimal marketValue = holdings.Sum(holding => PortfolioCalculator.GetMarketValue(holding, pricesBySymbol) ?? 0);
+            realizedProfitLoss = holdings.Sum(holding => holding.RealizedProfitLoss);
+            holdingsMarketValue = holdings.Count > 0 && hasMarketValue ? marketValue : null;
         }
 
         private async Task LoadRecentActivityAsync(ApplicationUser user, List<EventBuy> buyEvents)
@@ -235,21 +197,11 @@ namespace FinanceTools.Components.Pages
             decimal recordedHours = days.Sum(day => day.Hours);
 
             return new WfhFinancialYearSummary(
-                FinancialYearLabel(financialYearEndYear),
+                FinancialYear.Label(financialYearEndYear),
                 days.Count,
                 recordedHours,
                 recurringDays,
                 recurringHours);
-        }
-
-        private static int GetFinancialYearEndYear(DateTime date)
-        {
-            return date.Month >= 7 ? date.Year + 1 : date.Year;
-        }
-
-        private static string FinancialYearLabel(int financialYearEndYear)
-        {
-            return $"FY {financialYearEndYear - 1}-{financialYearEndYear % 100:00}";
         }
 
         private static string PriceUpdatedText(SharePrice price)
@@ -316,7 +268,7 @@ namespace FinanceTools.Components.Pages
                     .Select(row => new PriceChartPoint(
                         row.QuoteTimeUtc ?? row.RecordedAtUtc,
                         row.Price,
-                        Math.Round(row.Price / firstPrice * 100m, 2)))
+                        PriceChartMath.IndexTo100(row.Price, firstPrice)))
                     .ToList();
 
                 string color = isBenchmark
@@ -367,7 +319,7 @@ namespace FinanceTools.Components.Pages
                 .Select(point => (double)point.Index)
                 .ToList();
 
-            var (axisMin, axisMax, axisStep) = NiceAxis(indexValues.Min(), indexValues.Max(), 4);
+            var (axisMin, axisMax, axisStep) = PriceChartMath.NiceAxis(indexValues.Min(), indexValues.Max(), 4);
 
             static string FormatNumber(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
@@ -480,34 +432,6 @@ namespace FinanceTools.Components.Pages
 
             svg.Append("</svg>");
             return new MarkupString(svg.ToString());
-        }
-
-        /// <summary>
-        /// Chooses human-friendly axis bounds and a step so gridlines land on round numbers.
-        /// </summary>
-        private static (double Min, double Max, double Step) NiceAxis(double min, double max, int targetTicks)
-        {
-            if (max - min <= 0)
-            {
-                min -= 5;
-                max += 5;
-            }
-
-            double range = max - min;
-            double rawStep = range / Math.Max(targetTicks, 1);
-            double magnitude = Math.Pow(10, Math.Floor(Math.Log10(rawStep)));
-            double residual = rawStep / magnitude;
-            double niceStep = residual switch
-            {
-                <= 1 => magnitude,
-                <= 2 => 2 * magnitude,
-                <= 5 => 5 * magnitude,
-                _ => 10 * magnitude
-            };
-
-            double niceMin = Math.Floor(min / niceStep) * niceStep;
-            double niceMax = Math.Ceiling(max / niceStep) * niceStep;
-            return (niceMin, niceMax, niceStep);
         }
 
         private sealed record PriceChartPoint(DateTimeOffset Time, decimal Price, decimal Index);

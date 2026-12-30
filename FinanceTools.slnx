@@ -4,4 +4,5 @@
     <File Path="Dockerfile" />
   </Folder>
   <Project Path="FinanceTools/FinanceTools.csproj" />
+  <Project Path="FinanceTools.Tests/FinanceTools.Tests.csproj" />
 </Solution>

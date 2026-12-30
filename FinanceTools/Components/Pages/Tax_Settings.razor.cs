@@ -1,5 +1,6 @@
 using FinanceTools.Data;
 using FinanceTools.Data.UserItems;
+using FinanceTools.Services.Calculations;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Forms;
@@ -10,8 +11,6 @@ namespace FinanceTools.Components.Pages
 {
     public partial class Tax_Settings
     {
-        private static readonly DateTime CgtReformStartDate = new(2027, 7, 1);
-
         [Inject]
         private ApplicationDbContext DbContext { get; set; } = default!;
 
@@ -53,7 +52,7 @@ namespace FinanceTools.Components.Pages
 
             if (CpiYears.Count == 0)
             {
-                int firstFinancialYearEnd = GetFinancialYearEndYear(DateTime.Today) + 1;
+                int firstFinancialYearEnd = FinancialYear.EndYear(DateTime.Today) + 1;
                 CpiYears = Enumerable.Range(firstFinancialYearEnd, 5)
                     .Select(year => new CpiYearInput { FinancialYearEndYear = year })
                     .ToList();
@@ -64,7 +63,7 @@ namespace FinanceTools.Components.Pages
                 .Include(buyEvent => buyEvent.SellAllocations)
                     .ThenInclude(allocation => allocation.EventSell)
                 .Where(buyEvent => buyEvent.UserId == user.Id
-                    && buyEvent.ContractDate < CgtReformStartDate)
+                    && buyEvent.ContractDate < SaleEstimateCalculator.CgtReformStartDate)
                 .OrderBy(buyEvent => buyEvent.ContractDate)
                 .ToListAsync();
 
@@ -75,7 +74,7 @@ namespace FinanceTools.Components.Pages
                     Symbol = buyEvent.Symbol,
                     BuyDate = buyEvent.ContractDate,
                     QuantityAtTransition = buyEvent.Quantity - buyEvent.SellAllocations
-                        .Where(allocation => allocation.EventSell.ContractDate < CgtReformStartDate)
+                        .Where(allocation => allocation.EventSell.ContractDate < SaleEstimateCalculator.CgtReformStartDate)
                         .Sum(allocation => allocation.Quantity),
                     ValuePerUnit = buyEvent.TransitionValuePerUnit
                 })
@@ -86,7 +85,7 @@ namespace FinanceTools.Components.Pages
         private void AddCpiYear()
         {
             int nextYear = Math.Max(
-                GetFinancialYearEndYear(DateTime.Today) + 1,
+                FinancialYear.EndYear(DateTime.Today) + 1,
                 CpiYears.Count == 0 ? 0 : CpiYears.Max(year => year.FinancialYearEndYear) + 1);
             CpiYears.Add(new CpiYearInput { FinancialYearEndYear = nextYear });
         }
@@ -196,9 +195,6 @@ namespace FinanceTools.Components.Pages
             || year.DecemberQuarterIndex.HasValue
             || year.MarchQuarterIndex.HasValue
             || year.JuneQuarterIndex.HasValue;
-
-        private static int GetFinancialYearEndYear(DateTime date) =>
-            date.Month >= 7 ? date.Year + 1 : date.Year;
 
         private async Task<ApplicationUser> GetCurrentUserAsync()
         {

@@ -2,6 +2,7 @@
 @rendermode InteractiveServer
 
 @using Microsoft.AspNetCore.Authorization
+@using FinanceTools.Services.Calculations
 
 @attribute [Authorize]
 
@@ -18,7 +19,7 @@ are flagged automatically and counted in the total.</p>
         <InputSelect id="financialYearFilter" TValue="int?" @bind-Value="selectedFinancialYearEndYear" @bind-Value:after="RefreshCalendar" class="form-select">
             @foreach (var financialYear in FinancialYearEndYears)
             {
-                <option value="@financialYear">@FinancialYearLabel(financialYear)</option>
+                <option value="@financialYear">@FinancialYear.Label(financialYear)</option>
             }
         </InputSelect>
         <div class="form-text">Australian financial years run from 1 July to 30 June.</div>

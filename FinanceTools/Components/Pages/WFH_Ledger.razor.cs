@@ -1,5 +1,6 @@
 using FinanceTools.Data;
 using FinanceTools.Data.UserItems;
+using FinanceTools.Services.Calculations;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -51,15 +52,15 @@ namespace FinanceTools.Components.Pages
         ];
 
         private int SelectedFinancialYearEndYear =>
-            selectedFinancialYearEndYear ?? GetFinancialYearEndYear(DateTime.Today);
+            selectedFinancialYearEndYear ?? FinancialYear.EndYear(DateTime.Today);
 
         private IEnumerable<int> FinancialYearEndYears
         {
             get
             {
-                int currentFinancialYear = GetFinancialYearEndYear(DateTime.Today);
+                int currentFinancialYear = FinancialYear.EndYear(DateTime.Today);
                 return days
-                    .Select(day => GetFinancialYearEndYear(day.Date))
+                    .Select(day => FinancialYear.EndYear(day.Date))
                     .Concat(new[] { currentFinancialYear })
                     .Distinct()
                     .OrderByDescending(year => year);
@@ -88,11 +89,11 @@ namespace FinanceTools.Components.Pages
                 .Where(exclusion => exclusion.UserId == user.Id)
                 .ToListAsync();
 
-            selectedFinancialYearEndYear ??= GetFinancialYearEndYear(DateTime.Today);
+            selectedFinancialYearEndYear ??= FinancialYear.EndYear(DateTime.Today);
             if (selectedFinancialYearEndYear is int selectedYear
                 && !FinancialYearEndYears.Contains(selectedYear))
             {
-                selectedFinancialYearEndYear = GetFinancialYearEndYear(DateTime.Today);
+                selectedFinancialYearEndYear = FinancialYear.EndYear(DateTime.Today);
             }
 
             RefreshCalendar();
@@ -466,21 +467,11 @@ namespace FinanceTools.Components.Pages
             decimal recordedHours = recordedDays.Sum(day => day.Hours);
 
             return new FinancialYearSummary(
-                FinancialYearLabel(financialYearEndYear),
+                FinancialYear.Label(financialYearEndYear),
                 recordedDays.Count,
                 recordedHours,
                 recurringDays,
                 recurringHours);
-        }
-
-        private static int GetFinancialYearEndYear(DateTime date)
-        {
-            return date.Month >= 7 ? date.Year + 1 : date.Year;
-        }
-
-        private static string FinancialYearLabel(int financialYearEndYear)
-        {
-            return $"FY {financialYearEndYear - 1}-{financialYearEndYear % 100:00}";
         }
 
         private static string DayButtonClasses(CalendarDayView day)

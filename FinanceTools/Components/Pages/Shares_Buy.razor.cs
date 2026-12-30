@@ -1,5 +1,6 @@
 using FinanceTools.Data;
 using FinanceTools.Data.UserItems;
+using FinanceTools.Services.Calculations;
 using FinanceTools.Static;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -37,7 +38,7 @@ namespace FinanceTools.Components.Pages
         private int currentPage;
 
         private IEnumerable<int> FinancialYearEndYears => events
-            .Select(buyEvent => GetFinancialYearEndYear(buyEvent.ContractDate))
+            .Select(buyEvent => FinancialYear.EndYear(buyEvent.ContractDate))
             .Distinct()
             .OrderByDescending(year => year);
 
@@ -45,7 +46,7 @@ namespace FinanceTools.Components.Pages
             .Where(buyEvent => string.IsNullOrWhiteSpace(tickerFilter)
                 || buyEvent.Symbol.Contains(tickerFilter.Trim(), StringComparison.OrdinalIgnoreCase))
             .Where(buyEvent => selectedFinancialYearEndYear is null
-                || GetFinancialYearEndYear(buyEvent.ContractDate) == selectedFinancialYearEndYear)
+                || FinancialYear.EndYear(buyEvent.ContractDate) == selectedFinancialYearEndYear)
             .Where(buyEvent => !hideFullySold
                 || buyEvent.SellAllocations.Sum(allocation => allocation.Quantity) < buyEvent.Quantity);
 
@@ -169,11 +170,6 @@ namespace FinanceTools.Components.Pages
             {
                 currentPage++;
             }
-        }
-
-        private static int GetFinancialYearEndYear(DateTime date)
-        {
-            return date.Month >= 7 ? date.Year + 1 : date.Year;
         }
 
         private async Task<ApplicationUser> GetCurrentUserAsync()
