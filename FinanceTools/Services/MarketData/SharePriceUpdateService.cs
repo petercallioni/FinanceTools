@@ -7,7 +7,7 @@ namespace FinanceTools.Services.MarketData
         IServiceScopeFactory scopeFactory,
         ILogger<SharePriceUpdateService> logger) : BackgroundService
     {
-        private static readonly TimeSpan UpdateInterval = TimeSpan.FromHours(2);
+        private static readonly TimeSpan UpdateInterval = TimeSpan.FromHours(12);
         private static readonly TimeSpan MaximumRequestJitter = TimeSpan.FromMinutes(5);
 
         /// <summary>
