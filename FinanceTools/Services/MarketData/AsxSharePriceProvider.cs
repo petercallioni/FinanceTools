@@ -148,6 +148,20 @@ namespace FinanceTools.Services.MarketData
             // (e.g. 7.015000000000001); ASX quotes carry at most 4 decimals.
             price = Math.Round(price, 4, MidpointRounding.AwayFromZero);
 
+            // The exchange also reports the session's price change; treat it as
+            // optional (some quotes — e.g. before the market opens — omit it).
+            decimal? dayChange = null;
+            if (TryReadPrice(data, "priceChange", out decimal rawDayChange))
+            {
+                dayChange = Math.Round(rawDayChange, 4, MidpointRounding.AwayFromZero);
+            }
+
+            decimal? dayChangePercent = null;
+            if (TryReadPrice(data, "priceChangePercent", out decimal rawDayChangePercent))
+            {
+                dayChangePercent = Math.Round(rawDayChangePercent, 2, MidpointRounding.AwayFromZero);
+            }
+
             DateTimeOffset? quoteTimeUtc = null;
             if (data.TryGetProperty("dateAsOf", out JsonElement dateAsOf)
                 && dateAsOf.ValueKind == JsonValueKind.String
@@ -160,7 +174,7 @@ namespace FinanceTools.Services.MarketData
                 quoteTimeUtc = parsedQuoteTime;
             }
 
-            return new SharePriceQuote(price, "AUD", quoteTimeUtc);
+            return new SharePriceQuote(price, "AUD", quoteTimeUtc, dayChange, dayChangePercent);
         }
 
         private static bool TryReadPrice(JsonElement data, string propertyName, out decimal price)

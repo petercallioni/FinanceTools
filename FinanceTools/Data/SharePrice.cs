@@ -8,5 +8,7 @@ namespace FinanceTools.Data
         public string Provider { get; set; } = string.Empty;
         public DateTimeOffset UpdatedAtUtc { get; set; }
         public DateTimeOffset? QuoteTimeUtc { get; set; }
+        public decimal? DayChange { get; set; }
+        public decimal? DayChangePercent { get; set; }
     }
 }

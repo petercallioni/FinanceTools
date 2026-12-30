@@ -123,6 +123,8 @@ namespace FinanceTools.Services.MarketData
                     savedPrice.Provider = provider.Name;
                     savedPrice.UpdatedAtUtc = DateTimeOffset.UtcNow;
                     savedPrice.QuoteTimeUtc = quote.QuoteTimeUtc?.ToUniversalTime();
+                    savedPrice.DayChange = quote.DayChange;
+                    savedPrice.DayChangePercent = quote.DayChangePercent;
 
                     // Append the quote to the price-history table (plotted by the Home
                     // price-movement chart). SharePrices keeps only the latest quote per

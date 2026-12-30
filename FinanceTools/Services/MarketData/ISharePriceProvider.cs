@@ -15,8 +15,15 @@ namespace FinanceTools.Services.MarketData
         Task<SharePriceQuote> GetQuoteAsync(string symbol, CancellationToken cancellationToken);
     }
 
+    /// <summary>
+    /// A market quote. DayChange/DayChangePercent are the exchange's own
+    /// price-change figures for the latest session; they are null when the
+    /// source does not report them.
+    /// </summary>
     public sealed record SharePriceQuote(
         decimal Price,
         string Currency,
-        DateTimeOffset? QuoteTimeUtc);
+        DateTimeOffset? QuoteTimeUtc,
+        decimal? DayChange,
+        decimal? DayChangePercent);
 }

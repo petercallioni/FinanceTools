@@ -224,6 +224,47 @@ namespace FinanceTools.Components.Pages
             return $"Fetched {price.UpdatedAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'")} from {price.Provider}.";
         }
 
+        private static string PriceChangeCssClass(SharePrice price)
+        {
+            if (price.DayChange is not decimal dayChange)
+            {
+                return "text-secondary";
+            }
+
+            return dayChange switch
+            {
+                > 0m => "text-success",
+                < 0m => "text-danger",
+                _ => "text-secondary",
+            };
+        }
+
+        private static string PriceChangeText(SharePrice price)
+        {
+            List<string> parts = [];
+
+            if (price.DayChange is decimal dayChange)
+            {
+                string arrow = dayChange > 0m ? "▲ " : dayChange < 0m ? "▼ " : string.Empty;
+                parts.Add($"{arrow}{dayChange.ToString("+0.00;-0.00;0.00", CultureInfo.InvariantCulture)}");
+            }
+
+            if (price.DayChangePercent is decimal dayChangePercent)
+            {
+                string percentText = dayChangePercent.ToString("+0.00;-0.00;0.00", CultureInfo.InvariantCulture);
+                if (parts.Count == 0)
+                {
+                    parts.Add($"{percentText}%");
+                }
+                else
+                {
+                    parts.Add($"({percentText}%)");
+                }
+            }
+
+            return parts.Count == 0 ? "—" : string.Join(" ", parts);
+        }
+
         private string RealizedProfitLossCssClass => realizedProfitLoss >= 0m ? "text-success" : "text-danger";
 
         private sealed record RecentActivityItem(DateTime Date, string Kind, string Symbol, decimal Quantity, decimal Amount);

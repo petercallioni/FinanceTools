@@ -134,6 +134,12 @@ namespace FinanceTools.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("DayChange")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("DayChangePercent")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("Price")
                         .HasColumnType("TEXT");
 
