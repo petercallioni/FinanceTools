@@ -1,0 +1,103 @@
+@page "/shares-import"
+@rendermode InteractiveServer
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using FinanceTools.Services.Imports
+
+@attribute [Authorize]
+
+<PageTitle>Import CommSec Trades</PageTitle>
+
+<h1>Import CommSec Trades</h1>
+<p>
+    Upload a CommSec confirmations CSV. Buy rows become buy events under the CommSec broker
+    (brokerage taken from the file, or zero when the file has no fee column). Sell rows,
+    cancelled trades and rows that duplicate existing buys are skipped.
+</p>
+
+<InputFile OnChange="HandleUpload" accept=".csv,.txt" class="form-control mt-3" />
+
+@if (parseMessage is not null)
+{
+    <p class="text-danger mt-2" role="alert">@parseMessage</p>
+}
+@if (importMessage is not null)
+{
+    <p class="text-success mt-2" role="status">@importMessage</p>
+}
+
+@if (hasParseResult && rows.Count > 0)
+{
+    <h2 class="mt-4">Preview</h2>
+    <div class="row g-3 mb-3">
+        <div class="col-md-3">
+            <strong>@ReadyCount</strong> ready to import
+        </div>
+        <div class="col-md-3">
+            <strong>@DuplicateCount</strong> @(DuplicateCount == 1 ? "duplicate" : "duplicates")
+        </div>
+        <div class="col-md-3">
+            <strong>@SkippedSellCount</strong> sell @(SkippedSellCount == 1 ? "row" : "rows") skipped
+        </div>
+        <div class="col-md-3">
+            <strong>@(SkippedRowCount + ErrorCount)</strong> @(SkippedRowCount + ErrorCount == 1 ? "row" : "rows") skipped or in error
+        </div>
+    </div>
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th>Symbol</th>
+                <th>Company</th>
+                <th>Date</th>
+                <th>Quantity</th>
+                <th>Price</th>
+                <th>Fee</th>
+                <th>Total cost</th>
+                <th>Status</th>
+                <th>Details</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in rows)
+            {
+                <tr>
+                    <td>@row.Symbol</td>
+                    <td>@(string.IsNullOrWhiteSpace(row.CompanyName) ? "—" : row.CompanyName)</td>
+                    <td>@(row.Status == ImportRowStatus.Error && row.ContractDate == default ? "—" : row.ContractDate.ToString("dd MMM yyyy"))</td>
+                    <td>@(row.Status == ImportRowStatus.Error && row.Quantity == 0 ? "—" : row.Quantity.ToString("0.######"))</td>
+                    <td>@(row.Status == ImportRowStatus.Error && row.Price == 0 ? "—" : row.Price.ToString("C2"))</td>
+                    <td>@row.Fee.ToString("C2")</td>
+                    <td>@row.TotalCost.ToString("C2")</td>
+                    <td>
+                        @switch (row.Status)
+                        {
+                            case ImportRowStatus.Ready:
+                                <span class="badge bg-success">Import</span>
+                                break;
+                            case ImportRowStatus.Duplicate:
+                                <span class="badge bg-secondary">Duplicate</span>
+                                break;
+                            case ImportRowStatus.SkippedSell:
+                                <span class="badge bg-warning text-dark">Sell</span>
+                                break;
+                            case ImportRowStatus.SkippedRow:
+                                <span class="badge bg-warning text-dark">Skipped</span>
+                                break;
+                            case ImportRowStatus.Error:
+                                <span class="badge bg-danger">Error</span>
+                                break;
+                        }
+                    </td>
+                    <td>@(row.Message ?? "")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    @if (ReadyCount > 0)
+    {
+        <button type="button" class="btn btn-primary" @onclick="ImportReadyRows">
+            Import @ReadyCount @(ReadyCount == 1 ? "buy event" : "buy events")
+        </button>
+    }
+}
