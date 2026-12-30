@@ -9,7 +9,8 @@ main {
 }
 
 .sidebar {
-    background-image: linear-gradient(180deg, rgb(5, 39, 103) 0%, #3a0647 70%);
+    background-color: #16181d;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .top-row {
@@ -78,7 +79,8 @@ main {
 
 #blazor-error-ui {
     color-scheme: light only;
-    background: lightyellow;
+    background: #f4f4f2;
+    color: #1c1e21; /* pinned ink: stays readable regardless of data-bs-theme */
     bottom: 0;
     box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
     box-sizing: border-box;
