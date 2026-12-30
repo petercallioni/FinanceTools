@@ -71,6 +71,14 @@ namespace FinanceTools.Components.Pages
             ? holdings.Sum(holding => GetMarketValue(holding) ?? 0)
             : null;
 
+        /// <summary>
+        /// Sum of unrealized P/L across all holdings, mirroring the gating of
+        /// TotalMarketValue: null unless every held symbol has an AUD price.
+        /// </summary>
+        private decimal? TotalUnrealizedProfitLoss => HasCompleteMarketPrices
+            ? holdings.Sum(holding => GetUnrealizedProfitLoss(holding) ?? 0)
+            : null;
+
         private decimal TotalPortfolioValueForChart => (TotalMarketValue ?? 0) + cashInput.Amount;
 
         private List<PortfolioSlice> PortfolioSlices
@@ -142,6 +150,17 @@ namespace FinanceTools.Components.Pages
             sharePrices.TryGetValue(holding.Symbol, out SharePrice? price)
             && price.Currency.Equals("AUD", StringComparison.OrdinalIgnoreCase)
                 ? holding.QuantityHeld * price.Price
+                : null;
+
+        /// <summary>
+        /// Unrealized profit/loss for a holding: current market value minus the
+        /// remaining cost basis (excluding brokerage), mirroring how the page
+        /// reports realized P/L on the ex-brokerage side. Null when no AUD price
+        /// is available for the symbol.
+        /// </summary>
+        private decimal? GetUnrealizedProfitLoss(HoldingSummary holding) =>
+            GetMarketValue(holding) is decimal marketValue
+                ? marketValue - holding.CostBasisExBrokerage
                 : null;
 
         private static string GetPriceUpdateTooltip(SharePrice price)

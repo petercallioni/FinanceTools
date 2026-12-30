@@ -89,6 +89,7 @@
                                       tabindex="0">i</span>
                             </th>
                             <th>Market value</th>
+                            <th>Unrealized P/L</th>
                             <th>Realized P/L</th>
                         </tr>
                     </thead>
@@ -126,6 +127,23 @@
                                     }
                                 </td>
                                 <td>
+                                    @if (GetUnrealizedProfitLoss(holding) is decimal unrealizedProfitLoss)
+                                    {
+                                        @if (unrealizedProfitLoss == 0)
+                                        {
+                                            <span class="text-secondary">—</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="@(unrealizedProfitLoss > 0 ? "gain" : "loss")">@unrealizedProfitLoss.ToString("C4")</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Unavailable</span>
+                                    }
+                                </td>
+                                <td>
                                     @if (holding.RealizedProfitLoss == 0)
                                     {
                                         <span class="text-secondary">—</span>
@@ -147,6 +165,23 @@
                                 @if (TotalMarketValue is decimal totalMarketValue)
                                 {
                                     @totalMarketValue.ToString("C2")
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Incomplete</span>
+                                }
+                            </td>
+                            <td class="fw-semibold">
+                                @if (TotalUnrealizedProfitLoss is decimal totalUnrealizedProfitLoss)
+                                {
+                                    @if (totalUnrealizedProfitLoss == 0)
+                                    {
+                                        <span class="text-secondary">—</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="@(totalUnrealizedProfitLoss > 0 ? "gain" : "loss")">@totalUnrealizedProfitLoss.ToString("C2")</span>
+                                    }
                                 }
                                 else
                                 {
