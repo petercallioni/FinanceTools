@@ -1,0 +1,29 @@
+name: Build and test
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+
+      - name: Build
+        run: dotnet build FinanceTools/FinanceTools.csproj --configuration Release
+
+      - name: Test
+        run: dotnet test FinanceTools.Tests/FinanceTools.Tests.csproj --configuration Release
