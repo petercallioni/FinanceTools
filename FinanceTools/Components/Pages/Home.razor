@@ -1,4 +1,5 @@
 ﻿@page "/"
+@rendermode InteractiveServer
 
 @using System.Globalization
 
@@ -92,23 +93,52 @@ else
         }
         else
         {
-            <div class="price-chart-layout">
-                @priceChartMarkup
-                <ul class="price-chart-legend">
-                    @foreach (PriceChartLegendItem item in priceChartLegend)
+            <div class="price-chart-controls mb-2">
+                <span class="text-secondary small me-2">Range</span>
+                <div class="btn-group btn-group-sm me-3" role="group" aria-label="Price chart time range">
+                    @foreach ((string label, int? days) in ChartRanges)
                     {
-                        <li>
-                            <span class="price-legend-swatch" style="background-color: @item.Color" aria-hidden="true"></span>
-                            <span>@item.LegendText</span>
-                        </li>
+                        <button type="button" class="btn btn-outline-secondary @ChartRangeButtonCssClass(days)"
+                                @onclick="() => SetChartRange(days)">@label</button>
                     }
-                </ul>
+                </div>
+                <span class="text-secondary small me-2">Symbols</span>
+                <div class="price-chart-symbol-toggles">
+                    @foreach (string symbol in priceChartSymbols)
+                    {
+                        <label class="form-check form-check-inline mb-0">
+                            <input class="form-check-input" type="checkbox"
+                                   checked="@(!chartHiddenSymbols.Contains(symbol))"
+                                   @onchange="() => ToggleChartSymbol(symbol)" />
+                            @symbol
+                        </label>
+                    }
+                </div>
             </div>
-            <p class="small text-muted mt-2">
-                Each line is indexed to 100 at its first recorded price, so the lines show percentage
-                movement rather than absolute price. XJO (the S&amp;P/ASX 200 index) is the dashed
-                benchmark. Prices refresh every 12 hours and the chart fills in as history accumulates.
-            </p>
+            @if (priceChartHasVisibleSeries)
+            {
+                <div class="price-chart-layout">
+                    @priceChartMarkup
+                    <ul class="price-chart-legend">
+                        @foreach (PriceChartLegendItem item in priceChartLegend)
+                        {
+                            <li>
+                                <span class="price-legend-swatch" style="background-color: @item.Color" aria-hidden="true"></span>
+                                <span>@item.LegendText</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+                <p class="small text-muted mt-2">
+                    Each line is indexed to 100 at its first recorded price, so the lines show percentage
+                    movement rather than absolute price. XJO (the S&amp;P/ASX 200 index) is the dashed
+                    benchmark. Prices refresh every 12 hours and the chart fills in as history accumulates.
+                </p>
+            }
+            else
+            {
+                <p class="text-secondary mb-0">Nothing to plot for the current range and symbol selection — widen the range or re-enable a symbol.</p>
+            }
         }
     </section>
 

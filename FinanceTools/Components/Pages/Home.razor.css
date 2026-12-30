@@ -1,3 +1,17 @@
+.price-chart-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.price-chart-symbol-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+}
+
 .price-chart-layout {
     display: flex;
     flex-wrap: wrap;

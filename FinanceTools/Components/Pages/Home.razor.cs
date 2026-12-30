@@ -4,6 +4,7 @@ using FinanceTools.Data;
 using FinanceTools.Data.UserItems;
 using FinanceTools.Services.Calculations;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,8 +20,8 @@ namespace FinanceTools.Components.Pages
         [Inject]
         private UserManager<ApplicationUser> UserManager { get; set; } = default!;
 
-        [CascadingParameter]
-        private HttpContext HttpContext { get; set; } = default!;
+        [Inject]
+        private AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
 
         private ApplicationUser? user;
 
@@ -32,8 +33,13 @@ namespace FinanceTools.Components.Pages
         private WfhFinancialYearSummary? wfhSummary;
 
         private bool priceChartHasData;
+        private bool priceChartHasVisibleSeries;
         private IReadOnlyList<PriceChartLegendItem> priceChartLegend = [];
         private MarkupString priceChartMarkup = new MarkupString(string.Empty);
+        private IReadOnlyList<SharePriceHistory> priceHistoryRows = [];
+        private IReadOnlyList<string> priceChartSymbols = [];
+        private int? chartRangeDays;
+        private HashSet<string> chartHiddenSymbols = new(StringComparer.OrdinalIgnoreCase);
 
         private static readonly string[] PriceChartColors =
         [
@@ -44,11 +50,20 @@ namespace FinanceTools.Components.Pages
         private const string BenchmarkColor = "#6c757d";
         private const string BenchmarkSymbol = "XJO";
 
+        private static readonly (string Label, int? Days)[] ChartRanges =
+        [
+            ("30d", 30),
+            ("90d", 90),
+            ("1y", 365),
+            ("All", null)
+        ];
+
         protected override async Task OnInitializedAsync()
         {
-            if (HttpContext.User.Identity is { IsAuthenticated: true })
+            AuthenticationState authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            if (authenticationState.User.Identity is { IsAuthenticated: true })
             {
-                user = await UserManager.GetUserAsync(HttpContext.User);
+                user = await UserManager.GetUserAsync(authenticationState.User);
             }
 
             if (user is null)
@@ -224,6 +239,25 @@ namespace FinanceTools.Components.Pages
             public int TotalDays => RecordedDayCount + RecurringDayCount;
         }
 
+        private string ChartRangeButtonCssClass(int? days) =>
+            chartRangeDays == days ? "active" : string.Empty;
+
+        private void SetChartRange(int? days)
+        {
+            chartRangeDays = days;
+            RebuildPriceChart();
+        }
+
+        private void ToggleChartSymbol(string symbol)
+        {
+            if (!chartHiddenSymbols.Add(symbol))
+            {
+                chartHiddenSymbols.Remove(symbol);
+            }
+
+            RebuildPriceChart();
+        }
+
         /// <summary>
         /// Builds the Home price-movement chart data from SharePriceHistory. Every series is
         /// indexed so 100 = its first recorded price, which makes absolute prices comparable
@@ -231,23 +265,76 @@ namespace FinanceTools.Components.Pages
         /// </summary>
         private async Task LoadPriceChartAsync()
         {
-            List<SharePriceHistory> history = await DbContext.SharePriceHistory
+            priceHistoryRows = await DbContext.SharePriceHistory
                 .AsNoTracking()
                 .ToListAsync();
 
-            priceChartHasData = history.Count > 0;
+            priceChartHasData = priceHistoryRows.Count > 0;
+            priceChartSymbols = priceHistoryRows
+                .Select(row => row.Symbol)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(symbol => symbol, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            RebuildPriceChart();
+        }
+
+        /// <summary>
+        /// (Re)builds the price-movement chart from the in-memory history using the current
+        /// range and symbol filters. Colours are assigned from the FULL ordered symbol list,
+        /// so hiding a symbol or narrowing the range never reshuffles the palette.
+        /// </summary>
+        private void RebuildPriceChart()
+        {
             priceChartLegend = [];
             priceChartMarkup = new MarkupString(string.Empty);
+            priceChartHasVisibleSeries = false;
 
-            if (history.Count == 0)
+            if (priceHistoryRows.Count == 0)
+            {
+                return;
+            }
+
+            Dictionary<string, string> colorBySymbol = new(StringComparer.OrdinalIgnoreCase);
+            int colorIndex = 0;
+            foreach (string symbol in priceChartSymbols)
+            {
+                bool isBenchmark = string.Equals(symbol, BenchmarkSymbol, StringComparison.OrdinalIgnoreCase);
+                if (isBenchmark)
+                {
+                    colorBySymbol[symbol] = BenchmarkColor;
+                }
+                else
+                {
+                    colorBySymbol[symbol] = PriceChartColors[colorIndex % PriceChartColors.Length];
+                    colorIndex++;
+                }
+            }
+
+            List<SharePriceHistory> rows = priceHistoryRows.ToList();
+
+            if (chartRangeDays is int rangeDays)
+            {
+                DateTimeOffset cutoff = DateTimeOffset.UtcNow.AddDays(-rangeDays);
+                rows = rows
+                    .Where(row => (row.QuoteTimeUtc ?? row.RecordedAtUtc) >= cutoff)
+                    .ToList();
+            }
+
+            if (chartHiddenSymbols.Count > 0)
+            {
+                rows = rows
+                    .Where(row => !chartHiddenSymbols.Contains(row.Symbol))
+                    .ToList();
+            }
+
+            if (rows.Count == 0)
             {
                 return;
             }
 
             List<PriceChartSeries> series = [];
-            int colorIndex = 0;
-
-            foreach (IGrouping<string, SharePriceHistory> symbolGroup in history
+            foreach (IGrouping<string, SharePriceHistory> symbolGroup in rows
                 .GroupBy(row => row.Symbol, StringComparer.OrdinalIgnoreCase)
                 .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase))
             {
@@ -271,15 +358,12 @@ namespace FinanceTools.Components.Pages
                         PriceChartMath.IndexTo100(row.Price, firstPrice)))
                     .ToList();
 
-                string color = isBenchmark
-                    ? BenchmarkColor
-                    : PriceChartColors[colorIndex % PriceChartColors.Length];
-                if (!isBenchmark)
-                {
-                    colorIndex++;
-                }
+                series.Add(new PriceChartSeries(symbolGroup.Key, colorBySymbol[symbolGroup.Key], isBenchmark, points));
+            }
 
-                series.Add(new PriceChartSeries(symbolGroup.Key, color, isBenchmark, points));
+            if (series.Count == 0)
+            {
+                return;
             }
 
             List<PriceChartLegendItem> legend = [];
@@ -299,6 +383,7 @@ namespace FinanceTools.Components.Pages
                     $"{symbolLabel} — {latestText} ({changeText}%)"));
             }
 
+            priceChartHasVisibleSeries = true;
             priceChartLegend = legend;
             priceChartMarkup = BuildPriceChartSvg(series);
         }
