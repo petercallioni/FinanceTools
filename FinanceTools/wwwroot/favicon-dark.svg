@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <title>FinanceTools</title>
+  <!-- Candlestick mark: green candle rising over a red candle.
+       Brightened fills (the app's dark-theme success/danger colours)
+       on a transparent background, so the mark stays crisp on dark
+       browser tabs. dark-mode.js swaps this in when dark mode is on. -->
+  <rect x="9.2" y="4" width="1.6" height="23" rx="0.8" fill="#45c786"/>
+  <rect x="5" y="11" width="10" height="13" rx="2" fill="#45c786"/>
+  <rect x="21.2" y="8" width="1.6" height="21" rx="0.8" fill="#f16a72"/>
+  <rect x="17" y="15" width="10" height="11" rx="2" fill="#f16a72"/>
+</svg>

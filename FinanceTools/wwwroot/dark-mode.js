@@ -12,6 +12,13 @@
         if (toggle) {
             toggle.checked = isDark;
         }
+
+        // Swap the favicon ink with the theme so the candlestick mark
+        // stays crisp on dark browser tabs.
+        const icon = document.querySelector('link[rel="icon"]');
+        if (icon) {
+            icon.href = isDark ? "favicon-dark.svg" : "favicon.svg";
+        }
     }
 
     window.financeTheme = { sync };
