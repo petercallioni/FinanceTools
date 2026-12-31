@@ -431,7 +431,7 @@ namespace FinanceTools.Components.Pages
 
         private static MarkupString BuildPriceChartSvg(List<PriceChartSeries> series)
         {
-            const double ViewWidth = 640;
+            const double ViewWidth = 664;
             const double ViewHeight = 240;
             const double Left = 46;
             const double Right = 632;
@@ -476,8 +476,6 @@ namespace FinanceTools.Components.Pages
             }
 
             double PlotX(DateTimeOffset time) => Left + (time - timeMin).TotalDays / totalDays * PlotWidth;
-
-            bool showTimeOnAxis = totalDays < 3;
 
             StringBuilder svg = new();
             svg.Append(
@@ -540,9 +538,7 @@ namespace FinanceTools.Components.Pages
                 double fraction = (double)i / (xAxisTickCount - 1);
                 DateTimeOffset tickTime = timeMin.AddHours(fraction * totalDays * 24);
                 double x = PlotX(tickTime);
-                string label = showTimeOnAxis
-                    ? tickTime.ToString("d MMM HH:mm", CultureInfo.CurrentCulture)
-                    : tickTime.ToString("d MMM", CultureInfo.CurrentCulture);
+                string label = tickTime.ToString("d MMM", CultureInfo.CurrentCulture);
                 svg.Append(
                     $"<line x1=\"{FormatNumber(x)}\" y1=\"{FormatNumber(Bottom)}\" x2=\"{FormatNumber(x)}\" y2=\"{FormatNumber(Bottom + 5)}\" " +
                     $"stroke=\"currentColor\" stroke-opacity=\"0.5\" stroke-width=\"1\" />");
