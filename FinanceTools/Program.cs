@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 using System.Net;
 using FinanceTools.Services.MarketData;
 
@@ -14,6 +15,15 @@ namespace FinanceTools
     {
         public static void Main(string[] args)
         {
+            // The host environment supplies the default culture; the TrueNAS
+            // container has no locale set, so CurrentCulture fell back to the
+            // invariant culture (currency symbol is U+00A4, not "$") and money
+            // rendered with the wrong symbol. Pin en-AU: locale-independent,
+            // correct for AUD, and fixes money/date formatting app-wide.
+            CultureInfo australianCulture = CultureInfo.GetCultureInfo("en-AU");
+            CultureInfo.DefaultThreadCurrentCulture = australianCulture;
+            CultureInfo.DefaultThreadCurrentUICulture = australianCulture;
+
             WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
             string? knownProxyIp = builder.Configuration["ReverseProxy:KnownProxy"];
