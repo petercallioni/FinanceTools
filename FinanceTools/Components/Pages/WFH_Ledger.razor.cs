@@ -13,6 +13,7 @@ namespace FinanceTools.Components.Pages
     public partial class WFH_Ledger
     {
         private const decimal DefaultDailyHours = 7.5m;
+        private const string RecurringDayNote = "Recurring";
 
         [Inject]
         private ApplicationDbContext DbContext { get; set; } = default!;
@@ -113,14 +114,16 @@ namespace FinanceTools.Components.Pages
             if (recordedDay is not null)
             {
                 editingDate = day.Date.Date;
-                DayHoursInput = new DayHoursInputModel { Hours = recordedDay.Hours };
+                DayHoursInput = new DayHoursInputModel { Hours = recordedDay.Hours, Note = recordedDay.Note };
                 errorMessage = null;
                 return;
             }
 
             // Not recorded yet: mark it, seeded from a recurring pattern when one applies.
+            // A day flagged by a recurring pattern is recorded with its note prefilled.
             decimal hours = day.State == CalendarDayState.Recurring ? day.Hours : DefaultDailyHours;
-            await MarkDayAsync(day.Date.Date, hours);
+            string? note = day.State == CalendarDayState.Recurring ? RecurringDayNote : null;
+            await MarkDayAsync(day.Date.Date, hours, note);
         }
 
         private async Task OnDayRightClicked(CalendarDayView day)
@@ -197,7 +200,7 @@ namespace FinanceTools.Components.Pages
             await LoadWorkFromHomeDataAsync();
         }
 
-        private async Task MarkDayAsync(DateTime date, decimal hours)
+        private async Task MarkDayAsync(DateTime date, decimal hours, string? note = null)
         {
             ApplicationUser user = await GetCurrentUserAsync();
             bool alreadyRecorded = await DbContext.WorkFromHomeDays
@@ -210,7 +213,7 @@ namespace FinanceTools.Components.Pages
                 if (recordedDay is not null)
                 {
                     editingDate = date;
-                    DayHoursInput = new DayHoursInputModel { Hours = recordedDay.Hours };
+                    DayHoursInput = new DayHoursInputModel { Hours = recordedDay.Hours, Note = recordedDay.Note };
                 }
                 return;
             }
@@ -227,7 +230,8 @@ namespace FinanceTools.Components.Pages
             {
                 UserId = user.Id,
                 Date = date,
-                Hours = hours
+                Hours = hours,
+                Note = note
             });
             await DbContext.SaveChangesAsync();
             saveMessage = $"Work from home recorded for {date:dddd d MMMM yyyy}.";
@@ -253,8 +257,9 @@ namespace FinanceTools.Components.Pages
             }
 
             dayToEdit.Hours = DayHoursInput.Hours;
+            dayToEdit.Note = string.IsNullOrWhiteSpace(DayHoursInput.Note) ? null : DayHoursInput.Note.Trim();
             await DbContext.SaveChangesAsync();
-            saveMessage = $"Work-from-home hours updated for {date:dddd d MMMM yyyy}.";
+            saveMessage = $"Work-from-home record updated for {date:dddd d MMMM yyyy}.";
             errorMessage = null;
             editingDate = null;
             await LoadWorkFromHomeDataAsync();
@@ -397,28 +402,33 @@ namespace FinanceTools.Components.Pages
 
                 CalendarDayState state;
                 decimal hours;
+                string? note;
                 if (recordedDay is not null)
                 {
                     state = CalendarDayState.Recorded;
                     hours = recordedDay.Hours;
+                    note = recordedDay.Note;
                 }
                 else if (excludedDates.Contains(date))
                 {
                     state = CalendarDayState.Empty;
                     hours = 0m;
+                    note = null;
                 }
                 else if (patternHoursByWeekday.TryGetValue(date.DayOfWeek, out decimal patternHours))
                 {
                     state = CalendarDayState.Recurring;
                     hours = patternHours;
+                    note = RecurringDayNote;
                 }
                 else
                 {
                     state = CalendarDayState.Empty;
                     hours = 0m;
+                    note = null;
                 }
 
-                dayViews.Add(new CalendarDayView(date, dayNumber, state, hours));
+                dayViews.Add(new CalendarDayView(date, dayNumber, state, hours, note));
             }
 
             return new CalendarMonthView
@@ -493,6 +503,11 @@ namespace FinanceTools.Components.Pages
             return day.Date.ToString("dddd d MMMM yyyy");
         }
 
+        private static string? DayTooltip(CalendarDayView day)
+        {
+            return day.Note;
+        }
+
         private async Task<ApplicationUser> GetCurrentUserAsync()
         {
             AuthenticationState authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
@@ -507,7 +522,7 @@ namespace FinanceTools.Components.Pages
             Recurring
         }
 
-        private sealed record CalendarDayView(DateTime Date, int DayNumber, CalendarDayState State, decimal Hours);
+        private sealed record CalendarDayView(DateTime Date, int DayNumber, CalendarDayState State, decimal Hours, string? Note);
 
         private sealed class CalendarMonthView
         {
@@ -531,6 +546,7 @@ namespace FinanceTools.Components.Pages
         {
             [Range(typeof(decimal), "0.01", "24")]
             public decimal Hours { get; set; }
+            public string? Note { get; set; }
         }
 
         private sealed class PatternInputModel

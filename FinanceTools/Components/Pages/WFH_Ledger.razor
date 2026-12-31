@@ -81,7 +81,8 @@ are flagged automatically and counted in the total.</p>
                             @onclick="() => OnDayClicked(day)"
                             @oncontextmenu="() => OnDayRightClicked(day)"
                             @oncontextmenu:preventDefault
-                            aria-label="@DayAriaLabel(day)">
+                            aria-label="@DayAriaLabel(day)"
+                            title="@DayTooltip(day)">
                         <span class="wfh-day-number">@day.DayNumber</span>
                         @if (day.State != CalendarDayState.Empty)
                         {
@@ -105,7 +106,11 @@ are flagged automatically and counted in the total.</p>
                 <label for="editDayHours" class="form-label mb-0">Hours</label>
                 <InputNumber id="editDayHours" @bind-Value="DayHoursInput.Hours" class="form-control wfh-hours-input" step="any" min="0.01" max="24" />
             </div>
-            <button type="submit" class="btn btn-primary btn-sm">Save hours</button>
+            <div class="d-flex align-items-center gap-2">
+                <label for="editDayNote" class="form-label mb-0">Note</label>
+                <InputText id="editDayNote" @bind-Value="DayHoursInput.Note" class="form-control wfh-note-input" placeholder="Optional note" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Save</button>
             <button type="button" class="btn btn-outline-danger btn-sm" @onclick="RemoveEditedDay">Remove record</button>
             <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="CancelEdit">Cancel</button>
         </div>

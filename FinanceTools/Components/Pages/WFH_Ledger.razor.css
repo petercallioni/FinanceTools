@@ -91,6 +91,10 @@
     max-width: 6rem;
 }
 
+.wfh-note-input {
+    max-width: 16rem;
+}
+
 .wfh-weekday-select {
     max-width: 10rem;
 }

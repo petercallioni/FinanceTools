@@ -301,6 +301,9 @@ namespace FinanceTools.Migrations
                     b.Property<decimal>("Hours")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Note")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("UserId")
                         .IsRequired()
                         .HasColumnType("TEXT");
